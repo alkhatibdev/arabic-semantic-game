@@ -27,4 +27,4 @@ fastapi-limiter==0.1.6
 redis==5.0.1
 
 # Error tracking (optional, enabled by setting SENTRY_DSN)
-sentry-sdk==2.43.0
+sentry-sdk==3.0.1
