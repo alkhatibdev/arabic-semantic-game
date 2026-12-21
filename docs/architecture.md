@@ -26,7 +26,9 @@ Two services, one database, one cache.
 2. The route rejects future dates and empty words, then hands off to
    `GameService.submit_guess`.
 3. The user row is created if this UUID has never been seen.
-4. The target word for that date is loaded from `daily_words`.
+4. The target word for that date is loaded from `daily_words`. If nobody has
+   opened that date before, `ChallengeService` draws it from the word pool
+   first (see [word-pool.md](word-pool.md)).
 5. `SimilarityService.calculate_similarity_async` embeds both words and takes
    the cosine. This runs in a worker thread, because `model.encode()` is a synchronous
    CPU-bound call and would otherwise stall the event loop for every other
@@ -36,7 +38,8 @@ Two services, one database, one cache.
 7. The response carries the 0-100 score, the raw cosine, correctness, and the
    player's attempt count.
 
-The session commits once, in the `get_db` dependency's teardown.
+The session commits once, in the `get_db` dependency's teardown. The one
+exception is a draw, which commits immediately to release its lock.
 
 ## Layers in `api/app`
 
@@ -56,7 +59,7 @@ Endpoints never touch the ORM directly; services never build HTTP responses.
 | Table | Purpose |
 |---|---|
 | `users` | Anonymous players. Primary key is the client-supplied UUID. |
-| `daily_words` | One row per date: the target word. `date` is unique. |
+| `daily_words` | One row per date that has been opened: the word drawn for it. `date` is unique. Also the record of which words have been used. |
 | `user_guesses` | Every guess, with both scores. Unique on (user, word, guess) so a repeat is idempotent. `is_given_up` marks the revealed answer. |
 | `word_hints` | Hints, keyed by word text and ordered by `hint_order`. |
 | `user_word_hints` | Which hints a given player has unlocked. |
@@ -68,7 +71,7 @@ the underlying measurement.
 ## Model loading
 
 `ModelLoader` is a singleton that imports `sentence_transformers` and downloads
-the model **on first use, not at import**. This matters: Alembic, the seed
+the model **on first use, not at import**. This matters: Alembic, the
 scripts and the test suite all import modules in this chain, and none of them
 should pull in torch or wait on a 500 MB download.
 

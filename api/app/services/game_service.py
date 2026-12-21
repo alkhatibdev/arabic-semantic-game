@@ -4,11 +4,11 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.daily_word import daily_word as crud_daily_word
 from app.crud.guess import user_guess as crud_user_guess
 from app.crud.user import user as crud_user
 from app.schemas.game import GameStatusResponse
 from app.schemas.guess import GuessResponse
+from app.services.challenge_service import challenge_service
 from app.services.similarity_service import similarity_service
 
 
@@ -40,7 +40,7 @@ class GameService:
         await crud_user.get_or_create(db, user_id)
 
         # Get daily word
-        daily_word = await crud_daily_word.get_by_date(db, challenge_date)
+        daily_word = await challenge_service.get_or_create_for_date(db, challenge_date)
         if not daily_word:
             raise ValueError(f"No challenge found for date {challenge_date}")
 
@@ -106,7 +106,7 @@ class GameService:
             GameStatusResponse with won status, attempts, and target word (if won)
         """
         # Get daily word
-        daily_word = await crud_daily_word.get_by_date(db, challenge_date)
+        daily_word = await challenge_service.get_or_create_for_date(db, challenge_date)
         if not daily_word:
             raise ValueError(f"No challenge found for date {challenge_date}")
 
@@ -150,7 +150,7 @@ class GameService:
             List of GuessResponse with attempt numbers
         """
         # Get daily word
-        daily_word = await crud_daily_word.get_by_date(db, challenge_date)
+        daily_word = await challenge_service.get_or_create_for_date(db, challenge_date)
         if not daily_word:
             return []
 

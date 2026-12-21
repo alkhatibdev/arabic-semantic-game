@@ -30,7 +30,7 @@ startup failed with an opaque `DATABASE_URL Field required`.)
 | `SQL_ECHO` | `false` | Echoes every statement **and its bound parameters** to stdout. Debugging only. |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | **JSON array**, not a comma-separated string. |
 | `ML_MODEL_NAME` | `silma-ai/silma-embedding-matryoshka-v0.1` | Any sentence-transformers model. |
-| `WORD_SEED_FILE` | `data/words.sample.json` | Used by `scripts/init_daily_words.py`. See [the seed file format](#seed-file-format). |
+| `WORD_POOL_FILE` | `data/word-pool.json` | The word pool. Relative paths resolve against `api/`. See [the word pool](#the-word-pool). |
 | `MAX_HINTS_PER_USER` | `3` | Served to clients in the game-state response. |
 | `RATE_LIMIT_ENABLED` | `true` | See below. |
 | `RATE_LIMIT_STORAGE_URI` | `redis://localhost:6379` | |
@@ -74,27 +74,28 @@ request bodies, and those bodies here contain player UUIDs and guessed
 words. For an anonymous game with no privacy policy, that is not a reasonable
 default.
 
-### Seed file format
+### The word pool
 
-`scripts/init_daily_words.py` accepts three shapes. Hints are optional, and
-words without an explicit date get consecutive dates from `--start-date`.
+There is no seeding step. The API loads `WORD_POOL_FILE` at startup, and a date's
+word is drawn from it the first time anyone opens that date. The first game ever
+played sets launch day (game #1). A pool that is missing or invalid stops
+startup, and one with fewer than 365 words logs a warning, because its words
+repeat within a year.
 
 ```jsonc
-["كتاب", "بحر"]                                   // dated from --start-date
-{"words": ["كتاب", "بحر"]}                        // same, with a wrapper key
 {"words": [
-  {"word": "كتاب", "hints": ["يُقرأ", "له صفحات"]},   // hints seeded alongside
-  {"word": "بحر", "date": "2026-12-01"}            // explicit date
+  {"word": "بحر", "hints": ["واسع وأزرق", "ماؤه مالح"]},   // hints are optional
+  {"word": "جسر"}
 ]}
 ```
 
 ```bash
-python scripts/init_daily_words.py --dry-run                    # report, write nothing
-python scripts/init_daily_words.py --file /path/words.json      # your own list
-python scripts/init_daily_words.py --shuffle --start-date 2026-12-01
+python scripts/validate_word_pool.py                    # check the pool
+python scripts/validate_word_pool.py --fix              # sort and reformat it
+python scripts/validate_word_pool.py --check-tokenizer  # also check the model knows every word
 ```
 
-Dates that already have a word are skipped, so re-running is safe.
+The rules and the draw are described in [word-pool.md](word-pool.md).
 
 ## Web
 

@@ -40,8 +40,8 @@ Never set it to `*`. See [docs/configuration.md](docs/configuration.md#behind-a-
 
 ### Spoiler surface
 
-Word selection currently assigns a word to each date at seed time, so whoever
-holds the seed file knows future answers. The seed file is therefore not in this
-repository. Decoupling selection from dates (so the answer is drawn at play
-time and nobody can know it in advance) is the first roadmap item. See
-[docs/word-pool.md](docs/word-pool.md).
+The word pool is public, but no future answer exists anywhere. A date's word is
+drawn the first time anyone opens that date, and future dates cannot be opened.
+So nobody can know tomorrow's word in advance, maintainers included. Once a
+date has been played, its answer is only revealed to a player who has won or
+given up. See [docs/word-pool.md](docs/word-pool.md).

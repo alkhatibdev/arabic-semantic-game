@@ -12,7 +12,6 @@ pip install -r requirements.txt --extra-index-url https://download.pytorch.org/w
 
 cp .env.example .env          # set DATABASE_URL
 alembic upgrade head
-python scripts/init_daily_words.py
 uvicorn app.main:app --reload
 ```
 
@@ -41,8 +40,8 @@ app/
 ├── schemas/            Pydantic request/response shapes
 └── core/               settings, logging, model loader, rate limiter
 alembic/versions/       migrations
-scripts/                seeding
-data/words.sample.json  ten sample words (not the production list)
+scripts/                validate_word_pool.py
+data/word-pool.json     the public word pool (see docs/word-pool.md)
 ```
 
 ## Reference

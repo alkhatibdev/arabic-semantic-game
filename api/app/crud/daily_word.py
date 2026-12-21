@@ -1,5 +1,6 @@
 """CRUD operations for DailyWord model."""
 
+from collections import defaultdict
 from datetime import date
 
 from sqlalchemy import func, select
@@ -17,17 +18,18 @@ class CRUDDailyWord(CRUDBase[DailyWord, DailyWord, DailyWord]):
         result = await db.execute(select(DailyWord).where(DailyWord.date == challenge_date))
         return result.scalar_one_or_none()
 
-    async def get_game_number(self, db: AsyncSession, challenge_date: date) -> int:
-        """
-        Get the 1-based position of a date among all challenges.
-
-        Counted in SQL rather than by fetching every date, which the previous
-        implementation did on each request.
-        """
-        result = await db.execute(
-            select(func.count(DailyWord.id)).where(DailyWord.date <= challenge_date)
-        )
+    async def get_launch_date(self, db: AsyncSession) -> date | None:
+        """The date of the first challenge ever drawn, or None before any has been."""
+        result = await db.execute(select(func.min(DailyWord.date)))
         return result.scalar_one()
+
+    async def get_usage(self, db: AsyncSession) -> dict[str, list[date]]:
+        """Every word drawn so far, with the dates it was drawn for."""
+        result = await db.execute(select(DailyWord.word, DailyWord.date))
+        usage: dict[str, list[date]] = defaultdict(list)
+        for word, challenge_date in result.all():
+            usage[word].append(challenge_date)
+        return dict(usage)
 
     async def create_daily_word(
         self, db: AsyncSession, word: str, challenge_date: date

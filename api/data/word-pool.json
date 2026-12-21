@@ -1,0 +1,15 @@
+{
+  "_comment": "The word pool. Each date's word is drawn from here the first time anyone opens that date, so this file reveals no answers. Add words by pull request: one Arabic word per entry, without diacritics; hints are optional. Run `python scripts/validate_word_pool.py --fix` before committing. See docs/word-pool.md.",
+  "words": [
+    {"word": "باب", "hints": ["يُفتح ويُغلق", "مدخل للبيت", "له مفتاح ومقبض"]},
+    {"word": "بحر", "hints": ["واسع وأزرق", "ماؤه مالح", "تسبح فيه الأسماك"]},
+    {"word": "شجرة", "hints": ["لها جذور وأغصان", "تمنح الظل", "تنمو في الغابة"]},
+    {"word": "طريق", "hints": ["يوصلك إلى مكان", "تسير عليه السيارات", "قد يكون طويلاً أو قصيراً"]},
+    {"word": "قلب", "hints": ["ينبض في الصدر", "يضخّ الدم", "رمز للمشاعر"]},
+    {"word": "قمر", "hints": ["يُرى ليلاً", "يدور حول الأرض", "له أطوار ومنازل"]},
+    {"word": "كتاب", "hints": ["يُقرأ ويُحمل باليد", "له صفحات وغلاف", "تجده في المكتبة"]},
+    {"word": "مدرسة", "hints": ["مكان للتعلّم", "فيها صفوف ومعلمون", "يذهب إليها الأطفال صباحاً"]},
+    {"word": "مطر", "hints": ["يسقط من السماء", "يأتي مع الغيوم", "يروي الأرض"]},
+    {"word": "نجم", "hints": ["يلمع في الليل", "بعيد جداً عنّا", "يُهتدى به قديماً"]}
+  ]
+}

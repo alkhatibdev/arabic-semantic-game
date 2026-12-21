@@ -7,6 +7,10 @@ body:
       value: |
         Thanks for helping grow the word pool.
 
+        The quickest route is a pull request that adds your words to
+        `api/data/word-pool.json` directly (see CONTRIBUTING.md). Words
+        suggested here are added to the pool by PR too.
+
         A good target word is a real Modern Standard Arabic word, written
         **without diacritics**, a **single token**, and concrete enough to have
         semantic neighbours. Nothing offensive, and no private individuals' names.

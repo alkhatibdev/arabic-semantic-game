@@ -6,9 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db
+from app.core.dates import today_utc
 from app.core.rate_limiter import RateLimiter
-from app.crud.daily_word import daily_word as crud_daily_word
 from app.schemas.challenge import ChallengeResponse
+from app.services.challenge_service import challenge_service
 
 router = APIRouter()
 
@@ -25,7 +26,7 @@ async def get_challenge(challenge_date: str, db: AsyncSession = Depends(get_db))
     Args:
         challenge_date: Date in YYYY-MM-DD format, or "today"
     """
-    today = date_type.today()
+    today = today_utc()
 
     if challenge_date == "today":
         parsed_date = today
@@ -41,11 +42,12 @@ async def get_challenge(challenge_date: str, db: AsyncSession = Depends(get_db))
     if parsed_date > today:
         raise HTTPException(status_code=403, detail="Cannot access future challenges")
 
-    daily_word = await crud_daily_word.get_by_date(db, parsed_date)
+    # Opening a date is what draws its word, if nobody has opened it before.
+    daily_word = await challenge_service.get_or_create_for_date(db, parsed_date)
     if not daily_word:
         return ChallengeResponse(date=parsed_date, game_number=0, has_challenge=False)
 
-    game_number = await crud_daily_word.get_game_number(db, parsed_date)
+    game_number = await challenge_service.game_number(db, parsed_date)
 
     return ChallengeResponse(
         date=parsed_date,

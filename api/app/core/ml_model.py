@@ -26,7 +26,7 @@ class ModelLoader:
         """Load the sentence transformer model (cached after the first call)."""
         if self._model is None:
             # Imported here, not at module scope: pulling in sentence_transformers
-            # drags in torch, which Alembic, the seed scripts and the test suite
+            # drags in torch, which Alembic, the scripts and the test suite
             # have no use for.
             from sentence_transformers import SentenceTransformer
 

@@ -94,11 +94,7 @@ cd arabic-semantic-game
 docker compose up --build
 ```
 
-Then seed a few words and open the game:
-
-```bash
-docker compose exec api python scripts/init_daily_words.py
-```
+There is no seeding step: today's word is drawn from the word pool the first time anyone opens the game.
 
 - Game: http://localhost:3000
 - API documentation: http://localhost:8000/docs
@@ -134,7 +130,6 @@ cp .env.example .env
 # Set DATABASE_URL in .env
 
 alembic upgrade head
-python scripts/init_daily_words.py
 uvicorn app.main:app --reload
 ```
 
@@ -171,7 +166,7 @@ The only required value is `DATABASE_URL`.
 | `DATABASE_URL` | None | **Required.** PostgreSQL connection string, e.g. `postgresql+asyncpg://user:pass@host:5432/db` |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | JSON array of allowed frontend origins |
 | `ML_MODEL_NAME` | `silma-ai/silma-embedding-matryoshka-v0.1` | Sentence-transformers model |
-| `WORD_SEED_FILE` | `data/words.sample.json` | Word list used by the seed script |
+| `WORD_POOL_FILE` | `data/word-pool.json` | The word pool each date's word is drawn from |
 | `MAX_HINTS_PER_USER` | `3` | Hints a player may reveal per word |
 | `RATE_LIMIT_ENABLED` | `true` | Whether Redis-based rate limiting is enabled |
 | `RATE_LIMIT_STORAGE_URI` | `redis://localhost:6379` | Redis connection URI |
@@ -187,15 +182,13 @@ The only required value is `DATABASE_URL`.
 
 ## Arabic word data
 
-The daily word list is deliberately excluded from this repository.
+Every daily word comes from one public file, [`api/data/word-pool.json`](api/data/word-pool.json).
 
-In the current implementation, each word is assigned to a date during seeding. Publishing the complete word list would therefore expose future answers.
+No word is tied to a date ahead of time. A date's word is drawn from the pool the first time anyone opens that date, and every later player gets the same one. Until then it does not exist anywhere, so publishing the pool reveals no answers, and anyone can add words with a pull request.
 
-Instead, `api/data/words.sample.json` contains ten sample words, each with three hints, allowing a fresh installation to run a complete game.
+No word repeats until the whole pool has been used. The pool currently holds a small set of starter words with hints, so it needs contributors.
 
-A planned improvement is to move word selection from seed time to play time. This would allow the word pool to become public and enable the community to contribute words without exposing upcoming answers.
-
-Design: [docs/word-pool.md](docs/word-pool.md).
+How it works: [docs/word-pool.md](docs/word-pool.md).
 
 ## Security model and known limitations
 
@@ -209,7 +202,7 @@ Other known limitations and security considerations are documented in [SECURITY.
 
 ## Roadmap
 
-- [ ] **Date-independent word selection and community word pool:** Select the answer at play time, allowing the word pool to become public. ([Design](docs/word-pool.md))
+- [x] **Date-independent word selection and community word pool:** The answer is drawn at play time, so the word pool is public. ([Design](docs/word-pool.md))
 - [ ] **On-demand LLM hint generation:** Generate hints when first requested, with per-word limits and shared caching. ([Design](docs/roadmap.md))
 - [ ] Signed anonymous sessions to address the current player-ID trust model.
 - [ ] Component tests for the web application.
@@ -221,7 +214,7 @@ Contributions are welcome! This project is an opportunity to explore Arabic NLP 
 
 Some particularly useful contributions include:
 
-- **Words:** Suggesting suitable Arabic words for future puzzles.
+- **Words:** Adding suitable Arabic words to the [word pool](docs/word-pool.md) with a pull request.
 - **Hints:** Writing clear, indirect hints that help players discover the target.
 - **Testing:** Improving backend and frontend test coverage.
 - **Documentation:** Improving technical documentation and Arabic-language explanations.
@@ -242,7 +235,7 @@ Third-party components:
 | [Heroicons](https://heroicons.com) | Sun and moon icons | MIT |
 | [Bootstrap Icons](https://icons.getbootstrap.com) | Flame icon | MIT |
 
-The Arabic word list is curated by hand for this project.
+The Arabic word pool is curated by hand, by the project and its contributors.
 
 **Inspired by:** [Semantle](https://semantle.com) by David Turner.
 

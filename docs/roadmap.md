@@ -1,25 +1,20 @@
 # Roadmap
 
-Two features are designed and not yet built. Both are tracked as issues; this
-is the design detail behind them.
+## Done: date-independent word selection + community pool
+
+Described in **[word-pool.md](word-pool.md)**.
+
+A date's word is drawn from a public pool the first time anyone opens that
+date, instead of being pinned to dates at seed time. That makes the pool safe
+to publish, so "add a word" is a pull request anyone can make. A
+least-used-first draw recycles words, so the pool never runs dry.
 
 ---
 
-## 1. Date-independent word selection + community pool
+The next feature is designed but not yet built. This is the design detail
+behind it.
 
-Full design: **[word-pool.md](word-pool.md)**.
-
-Short version: words are drawn from a pool at play time instead of being pinned
-to dates at seed time. That makes the pool safe to publish, which in turn makes
-"add a word" a contribution anyone can make. Recycling falls out of a
-least-used-first draw, so the pool never runs dry.
-
-This is the first item because the second one is less useful without it, and
-because it is what lets the repository stop withholding its own data.
-
----
-
-## 2. On-demand LLM hint generation
+## On-demand LLM hint generation
 
 > **Status: design, not yet implemented.**
 

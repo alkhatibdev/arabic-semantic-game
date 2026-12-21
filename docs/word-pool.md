@@ -1,121 +1,120 @@
 # The word pool
 
-> **Status: design, not yet implemented.** This describes the next release.
-> What ships today is described under [Today](#today-dates-pinned-at-seed-time).
+Every daily word is drawn from one public file,
+[`api/data/word-pool.json`](../api/data/word-pool.json). Anyone can add words
+to it with a pull request.
 
-## Today: dates pinned at seed time
+The file is safe to publish because no word is tied to a date ahead of time. A
+date's word is drawn **the first time anyone opens that date**, and until then
+it does not exist anywhere: not in the file, not in the database, and not on a
+maintainer's laptop. Reading the repository tells you which words are possible,
+never which one is tomorrow's.
 
-`scripts/init_daily_words.py` reads a word list and writes one `daily_words` row
-per date, months in advance. That makes the word list an answer key: anyone
-holding it knows every future answer.
+## How a date gets its word
 
-Which is why the real list is **not in this repository**. Only
-`api/data/words.sample.json` (ten words, so a fresh clone is playable) is
-tracked. That is a workaround, not a design: it means the most valuable
-community contribution (more words) is the one thing nobody outside the project
-can make.
+`ChallengeService.get_or_create_for_date`
+([challenge_service.py](../api/app/services/challenge_service.py)) runs on every
+request that needs a date's word:
 
-## Next: selection at play time
+1. **Future dates have no game.** The API refuses them, as it always has.
+2. **Already drawn?** Return the stored word. This is the normal case: one
+   indexed lookup in `daily_words`.
+3. **Before launch?** No game. Launch day is the first date ever drawn, so on a
+   new installation the first game played sets it. Nothing earlier can be drawn
+   afterwards.
+4. **Otherwise, draw it.** This is today's first player, or the first person
+   to open an archive date since launch. The word is stored in `daily_words`,
+   and every later player gets the same one.
 
-Move the choice from seed time to play time, and the problem disappears.
+Draws take a Postgres advisory lock, so only one runs at a time. A date is drawn
+once, ever, so the lock is rarely contended. It means that when everyone opens
+a new day at midnight UTC, the first request draws the word and the rest wait
+briefly and read it. It also stops two archive dates drawn at the same moment
+from getting the same word. The draw commits straight away, so the lock is
+released before the rest of that request runs.
 
-### `word_pool`
+### Which word is drawn
 
-A new table holding candidate words, with no dates attached:
+**Least used first.** Only the words drawn the fewest times are candidates, and
+one is picked at random from them with the system's secure random source. So:
 
-| Column | Notes |
-|---|---|
-| `id` | |
-| `word` | Unique |
-| `status` | `pending` / `approved` / `rejected` |
-| `source` | `seed` / `community` |
-| `submitted_by` | Nullable player UUID |
-| `times_used` | How many times this word has been a daily answer |
-| `last_used_on` | Date of its most recent use, nullable |
-| `created_at`, `reviewed_at`, `reviewed_by` | |
+- **No word repeats until every word in the pool has been used once.** A pool of
+  365 or more words never repeats within a year. The app logs a warning at
+  startup if the pool is smaller.
+- **New words go first.** A word added to the pool has never been used, so it
+  is drawn before any word gets a second turn.
+- **There is no "out of words" case.** Once every word has been used *k* times,
+  the whole pool is a candidate again at *k*.
 
-`daily_words` keeps its unique `date` column, which archive permalinks and game
-numbering depend on, and gains a `word_pool_id` foreign key.
+**No back-to-back repeats.** When the pool comes round again, a word used within
+`min(30, pool size / 2)` days of the date being drawn is skipped. Both
+directions count, because archive dates can be drawn out of order. If that rules
+out every candidate, the gap is ignored.
 
-### Picking a word
+Usage is counted from `daily_words` itself, so there is no separate table to
+keep in sync. A word removed from the pool is never drawn again, and the dates
+that already used it keep it.
 
-A new `get_or_create_for_date` runs on the first request for a date that has no
-row yet:
+### Game numbers
 
-1. **Candidates**: `status = 'approved'`, and either never used or
-   `last_used_on` older than `WORD_REUSE_COOLDOWN_DAYS` (default 180).
-2. **Fairest first**: take the minimum `times_used` among candidates, then pick
-   uniformly at random within that group.
-3. **Commit**: insert the `daily_words` row, increment `times_used`, set
-   `last_used_on`.
+A date's game number is **days since launch + 1**. It is computed from the date,
+not counted from the stored rows, because archive dates are drawn out of order:
+counting would renumber every later game, along with the results players have
+already shared.
 
-**Recycling is free.** Once every approved word sits at `times_used = k`, step 2
-draws from the whole pool again at `k`. There is no exhaustion branch to write
-and no "we ran out of words" failure mode. A hard fallback ignores the cooldown
-if it ever starves the candidate set.
+### Dates are UTC
 
-**Concurrency is the one real hazard.** Two players hitting a new date in the
-same instant must not create two different words for it. `daily_words.date` is
-already unique, so:
+"Today" is the UTC date in both the API (`app/core/dates.py`) and the web app
+(`web/lib/utils.ts`), so every player in the world gets the same game for a date.
 
-```sql
-INSERT INTO daily_words (word, date, word_pool_id)
-VALUES (:word, :date, :pool_id)
-ON CONFLICT (date) DO NOTHING
-RETURNING id;
+## The file
+
+```jsonc
+{
+  "_comment": "...",
+  "words": [
+    {"word": "باب", "hints": ["يُفتح ويُغلق", "مدخل للبيت", "له مفتاح ومقبض"]},
+    {"word": "بحر", "hints": ["واسع وأزرق", "ماؤه مالح"]},
+    {"word": "جسر"}
+  ]
+}
 ```
 
-An empty result means another request won; re-select and use theirs. A Postgres
-advisory lock keyed on the date is the alternative.
+- **One entry per line, sorted by word.** If every pull request appended to
+  the end, they would all edit the same lines and conflict with each other.
+  Sorted, each new word lands in its own place, and the diff shows exactly
+  the words added. The sort is by Unicode code point, which is alphabetical
+  apart from a few letters such as the hamza forms and teh marbuta.
+- **Nobody sorts by hand.** `python scripts/validate_word_pool.py --fix`
+  rewrites the file in canonical form.
+- **Hints are optional.** When a word is drawn, its hints are copied into the
+  `word_hints` table. Words without hints are what on-demand hint generation
+  ([roadmap](roadmap.md)) is for.
+- `WORD_POOL_FILE` points the API at a different file. A relative path is
+  resolved against `api/`.
 
-### Why this makes the pool publishable
+### What makes a valid word
 
-The pool becomes public, but the **pool → date mapping is created at the moment
-someone first plays that date and does not exist before then**. Reading the
-repository tells you the set of possible words and nothing about which one is
-today's. Nobody can know tomorrow's answer, including the maintainers.
+Checked when the API starts (an invalid pool stops startup), by the test suite
+on every pull request, and by `scripts/validate_word_pool.py`:
 
-## Community contributions
-
-Two tracks, both ending in human review.
-
-### Pull requests
-
-`api/data/word-pool.json` becomes a tracked file. A CI check validates every
-added entry:
-
-- Arabic script only, no Latin characters
-- A single token: no spaces
-- No diacritics
-- Within length bounds
+- Arabic letters only: no Latin letters, digits or punctuation
+- One word, with no spaces
+- No diacritics or tatweel
+- 2 to 15 letters
 - Not already in the pool
-- Actually embeddable by the configured model (does not tokenize to UNK)
+- No hint contains the word itself, compared with diacritics removed
+- Known to the embedding model's tokenizer. This check needs a download, so
+  it runs in its own CI workflow (`word-pool.yml`), only when the pool changes.
 
-Merged entries are loaded by `scripts/sync_word_pool.py`. The validator builds
-on the Latin-script rejection already in
-`api/app/services/similarity_service.py`.
+What no script can check: the word is real Modern Standard Arabic, concrete
+enough to have semantic neighbours, and not offensive. Every word is reviewed
+by a maintainer in the pull request. Nothing reaches the pool without review,
+because one bad word spoils the day for every player at once.
 
-### In-app suggestions
+## Contributing words
 
-`POST /api/v1/words/suggest`, rate-limited, writing `status = 'pending'` with
-`source = 'community'`. Review happens through a CLI script or an endpoint
-behind an `ADMIN_API_TOKEN`.
-
-**Nothing is auto-approved, on either track.** One offensive or broken word
-ruins the day for every player simultaneously, and there is no way to take it
-back once people have started playing.
-
-## Migration
-
-- An Alembic revision creating `word_pool` and adding `daily_words.word_pool_id`.
-- `scripts/migrate_words_to_pool.py` to backfill existing `daily_words.word`
-  values into the pool with their real `times_used` and `last_used_on`.
-- Existing `daily_words` rows are left alone: past challenges keep their words,
-  so the archive is unaffected.
-
-## Open questions
-
-- Should the cooldown scale with pool size, rather than a fixed 180 days? With a
-  small pool a long cooldown starves the candidate set immediately.
-- Should words have a difficulty rating, so the pool can be balanced across the
-  week rather than drawn uniformly?
+Every word enters the pool through a reviewed pull request. There is no in-app
+suggestion form. If you would rather not open a PR, the *Word suggestion* issue
+template works too, and the words are added by PR from there. See
+[CONTRIBUTING.md](../CONTRIBUTING.md#suggesting-words).

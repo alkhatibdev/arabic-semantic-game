@@ -55,9 +55,10 @@ class Settings(BaseSettings):
     # ML Model
     ML_MODEL_NAME: str = "silma-ai/silma-embedding-matryoshka-v0.1"
 
-    # Word seeding. The sample file ships with the repo; point this at your own
-    # list to seed a real deployment. See docs/word-pool.md.
-    WORD_SEED_FILE: str = "data/words.sample.json"
+    # The word pool each date's word is drawn from, the first time anyone opens
+    # that date. A relative path is resolved against the api/ directory. The
+    # pool is public: grow it by pull request. See docs/word-pool.md.
+    WORD_POOL_FILE: str = "data/word-pool.json"
 
     # Hints
     MAX_HINTS_PER_USER: int = 3

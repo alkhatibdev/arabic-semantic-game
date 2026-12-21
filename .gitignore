@@ -26,12 +26,11 @@ htmlcov/
 *.csv
 *.npy
 *.pkl
-# The word list used by a real deployment stays out of the repo until word
-# selection is randomised (see docs/word-pool.md). The sample is tracked.
-# Once selection happens at play time, api/data/word-pool.json becomes tracked
-# too - add an exception for it then, not before.
+# The word pool is public and tracked: a date's word is drawn at play time, so
+# the pool reveals no answers (see docs/word-pool.md). Other JSON dropped in
+# api/data/ stays local.
 api/data/*.json
-!api/data/words.sample.json
+!api/data/word-pool.json
 
 # ---- Node / web
 node_modules/

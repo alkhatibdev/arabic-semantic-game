@@ -8,11 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db
 from app.core.config import settings
+from app.core.dates import today_utc
 from app.core.rate_limiter import RateLimiter
-from app.crud.daily_word import daily_word as crud_daily_word
 from app.schemas.game import GameStateResponse, GameStatusResponse
 from app.schemas.guess import GiveUpRequest, GuessRequest, GuessResponse
 from app.schemas.word_hint import WordHintResponse
+from app.services.challenge_service import challenge_service
 from app.services.game_service import game_service
 from app.services.hint_service import hint_service
 
@@ -26,7 +27,7 @@ def _parse_past_date(challenge_date: str) -> date_type:
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD") from None
 
-    if parsed > date_type.today():
+    if parsed > today_utc():
         raise HTTPException(status_code=403, detail="Cannot access future challenges")
     return parsed
 
@@ -38,7 +39,7 @@ def _parse_past_date(challenge_date: str) -> date_type:
 )
 async def submit_guess(guess_request: GuessRequest, db: AsyncSession = Depends(get_db)):
     """Submit a guess and calculate its similarity to the target word."""
-    if guess_request.challenge_date > date_type.today():
+    if guess_request.challenge_date > today_utc():
         raise HTTPException(status_code=403, detail="Cannot submit guesses for future challenges")
 
     if not guess_request.word.strip():
@@ -62,7 +63,7 @@ async def submit_guess(guess_request: GuessRequest, db: AsyncSession = Depends(g
 )
 async def give_up(give_up_request: GiveUpRequest, db: AsyncSession = Depends(get_db)):
     """Give up on a challenge, revealing the target word."""
-    if give_up_request.challenge_date > date_type.today():
+    if give_up_request.challenge_date > today_utc():
         raise HTTPException(status_code=403, detail="Cannot give up on future challenges")
 
     try:
@@ -130,11 +131,11 @@ async def get_game_state(
     """Get complete game state: guesses, status and revealed hints."""
     parsed_date = _parse_past_date(challenge_date)
 
-    daily_word = await crud_daily_word.get_by_date(db, parsed_date)
+    daily_word = await challenge_service.get_or_create_for_date(db, parsed_date)
     if not daily_word:
         raise HTTPException(status_code=404, detail="Challenge not found for this date")
 
-    game_number = await crud_daily_word.get_game_number(db, parsed_date)
+    game_number = await challenge_service.game_number(db, parsed_date)
 
     guesses = await game_service.get_user_guesses_with_attempts(
         db=db, user_id=user_id, challenge_date=parsed_date
@@ -168,7 +169,7 @@ async def get_hints(
     """Get the hints already revealed to a user for a specific date."""
     parsed_date = _parse_past_date(challenge_date)
 
-    daily_word = await crud_daily_word.get_by_date(db, parsed_date)
+    daily_word = await challenge_service.get_or_create_for_date(db, parsed_date)
     if not daily_word:
         raise HTTPException(status_code=404, detail="Challenge not found for this date")
 
@@ -189,7 +190,7 @@ async def provide_hint(
     """Reveal the next hint for a user on a specific date."""
     parsed_date = _parse_past_date(challenge_date)
 
-    daily_word = await crud_daily_word.get_by_date(db, parsed_date)
+    daily_word = await challenge_service.get_or_create_for_date(db, parsed_date)
     if not daily_word:
         raise HTTPException(status_code=404, detail="Challenge not found for this date")
 

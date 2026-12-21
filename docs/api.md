@@ -27,8 +27,10 @@ Dates are `YYYY-MM-DD` in **UTC**. Requests for a future date are rejected with
 { "date": "2026-11-15", "game_number": 42, "has_challenge": true }
 ```
 
-`has_challenge` is `false` when no word has been seeded for that date;
-`game_number` is then `0`.
+Opening a date draws its word, if nobody has opened it before (see
+[word-pool.md](word-pool.md)). `has_challenge` is `false` only for a date before
+launch day; `game_number` is then `0`. Game numbers count days since launch,
+starting at 1.
 
 ## Game
 
@@ -124,7 +126,7 @@ here so nobody reintroduces them:
   target word to any anonymous caller, bypassing the future-date guard every
   other route enforces. It existed to help author hints offline.
 - **`GET /populate-daily-words`** was an unauthenticated, publicly routed admin
-  stub for seeding the database. Seeding belongs in
-  `scripts/init_daily_words.py`.
+  stub for seeding the database. There is no seeding any more: words are drawn
+  from the pool at play time.
 
 A regression test in `api/tests/test_app.py` asserts both paths stay absent.

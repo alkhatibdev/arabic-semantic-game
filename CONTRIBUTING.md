@@ -82,15 +82,26 @@ A good target word is:
 - Not offensive, and not a slur or a politically inflammatory term
 - Not a private individual's name
 
-Two ways to submit:
+Words are added with a **pull request** to
+[`api/data/word-pool.json`](api/data/word-pool.json):
 
-1. **Open an issue** using the *Word suggestion* template. Easiest, and the
-   right choice for a handful of words.
-2. **Open a pull request** adding to the word pool file. This is the path once
-   the public word pool lands. See [docs/word-pool.md](docs/word-pool.md).
+1. Add one line per word, anywhere in the list. Hints are optional:
+   `{"word": "جسر", "hints": ["يُعبر عليه النهر"]}`. No hint may contain
+   the word itself.
+2. Run `python scripts/validate_word_pool.py --fix` from `api/`. It puts the
+   file in sorted, canonical form and reports anything invalid.
+3. Open the PR. CI runs the same checks, and also checks that the embedding
+   model knows every word.
 
-Every word is reviewed before it can appear. Nothing is auto-approved: a bad
-word spoils the day for every player at once.
+The pool is public on purpose: no word is tied to a date until someone opens
+that date, so adding words reveals nothing. See
+[docs/word-pool.md](docs/word-pool.md).
+
+Rather not open a PR? Use the *Word suggestion* issue template, and the words
+are added by PR from there. There is no in-app suggestion form.
+
+Every word is reviewed by a maintainer before it reaches the pool. Nothing is
+auto-approved: a bad word spoils the day for every player at once.
 
 **Do not open an issue or PR that reveals a current or upcoming answer.**
 
