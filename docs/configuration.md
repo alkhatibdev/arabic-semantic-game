@@ -1,6 +1,46 @@
 # Configuration
 
-Both services read plain env files. Nothing secret is required to run locally.
+Both services read plain env files. Docker Compose has its own, `.env` at the
+repository root, which sets up the whole stack.
+
+## Docker Compose
+
+`docker-compose.yml` hardcodes no settings. Every value comes from `.env` at
+the repository root, which is gitignored. Create it with generated passwords:
+
+```bash
+./scripts/init-env.sh
+```
+
+The script never overwrites an existing `.env`. Every variable is described in
+[`.env.example`](../.env.example). The ones that matter:
+
+| Variable | Default | Notes |
+|---|---|---|
+| `POSTGRES_PASSWORD` | *(none)* | **Required.** Compose refuses to start without it. Letters and digits only, because it is embedded in `DATABASE_URL`. |
+| `REDIS_PASSWORD` | *(none)* | **Required.** Same rules. Redis rejects every client without it. |
+| `WEB_PORT`, `API_PORT` | `3000`, `8000` | Host ports for the game and the API. |
+| `BIND_ADDRESS` | `127.0.0.1` | Address the published ports listen on. Keep it unless a reverse proxy or firewall is in front. |
+| `WEB_URL` | `http://localhost:<WEB_PORT>` | Where players open the game. Sets the API's `CORS_ORIGINS` and the web app's site URL. Follows `WEB_PORT` unless set, so set it only for a real domain. |
+| `API_URL` | `http://localhost:<API_PORT>` | Where browsers reach the API. Follows `API_PORT` unless set. Baked into the web build, so anything other than the default needs `docker compose up --build`. |
+
+How it is locked down:
+
+- **No default secrets.** A missing password is a startup error, not a fallback
+  to a well-known value.
+- **Postgres and Redis are not published to the host.** Only the API reaches
+  them, over the compose network, and each requires its password. For a database
+  shell: `docker compose exec postgres psql -U game arabic_semantic_game`.
+- **The game and the API listen on `127.0.0.1`** unless `BIND_ADDRESS` says
+  otherwise, so a dev stack is not visible to the rest of the network.
+- **Secrets reach the containers as environment variables, never as arguments
+  or in the compose file.** Anyone with access to the Docker daemon can still
+  read them with `docker inspect`, which is true of any env-based setup.
+
+Postgres reads `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` only when
+its volume is first created. After changing them, either change them inside the
+database too, or start from an empty database: `docker compose down -v`
+**deletes all game data**.
 
 ## API
 
@@ -104,6 +144,11 @@ Docker image built with one `NEXT_PUBLIC_API_URL` cannot be repointed by
 changing the environment at `docker run`. Rebuild instead. The Dockerfile
 takes them as build args for this reason.
 
+The prebuilt image on GitHub Container Registry is built with the defaults
+below, which suit a local `docker compose up`. For any other address, build
+your own image with these args set (`docker compose up --build` uses the args
+in `docker-compose.yml`).
+
 | Variable | Default | Notes |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Browser-visible, so it must be reachable from the user's machine, not a Docker service name. |
@@ -128,5 +173,5 @@ Local overrides belong in `web/.env.local`, which is gitignored.
   limiting will bucket every visitor together. See [behind a proxy](#behind-a-proxy).
 - Leave `SQL_ECHO` off outside debugging: it writes every query and its bound
   parameters, which include player UUIDs and guessed words, to stdout.
-- The `docker-compose.yml` Postgres and Redis are bound to `127.0.0.1` and use
-  throwaway credentials. They are for local development; do not expose them.
+- With `docker-compose.yml`, Postgres and Redis are not published to the host,
+  and both require the passwords from `.env`. See [Docker Compose](#docker-compose).

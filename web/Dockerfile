@@ -1,7 +1,12 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
-RUN npm ci
+# npm's default of 2 retries gives up on slow connections partway through
+# ~400 packages. The cache mount keeps downloaded packages between builds, so
+# a retry or a later build does not fetch them again.
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund \
+        --fetch-retries=6 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
 
 FROM node:22-alpine AS builder
 WORKDIR /app
@@ -15,7 +20,10 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_PUBLIC_GA_MEASUREMENT_ID=$NEXT_PUBLIC_GA_MEASUREMENT_ID \
     NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+# Next.js keeps its incremental build cache in .next/cache. A cache mount
+# lets a rebuild after a small change reuse it.
+RUN --mount=type=cache,target=/app/.next/cache \
+    npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app

@@ -16,8 +16,9 @@ for improvement. The lists below are where help goes furthest.
 
 ## Development setup
 
-See the [Quickstart](README.md#quickstart) in the README. `docker compose up`
-is the shortest path to a running stack.
+See the [Quickstart](README.md#quickstart) in the README. When working on the
+code, use `docker compose up --build`: plain `docker compose up` runs the
+published images, which do not include your changes.
 
 ### Backend checks
 
@@ -32,7 +33,7 @@ Integration tests run against a real PostgreSQL and are skipped unless you ask
 for them:
 
 ```bash
-docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 55432:5432 postgres:16-alpine
+docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:16-alpine
 
 RUN_INTEGRATION_TESTS=1 \
 DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55432/postgres \

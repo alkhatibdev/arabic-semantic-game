@@ -4,7 +4,7 @@ End-to-end API tests against a real PostgreSQL database.
 Skipped unless RUN_INTEGRATION_TESTS=1 and DATABASE_URL points at a database
 you are happy to have migrated and written to. CI provides both; locally:
 
-    docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 55432:5432 postgres:16-alpine
+    docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:16-alpine
     RUN_INTEGRATION_TESTS=1 \
     DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55432/postgres \
     pytest tests/api

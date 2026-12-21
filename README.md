@@ -91,26 +91,36 @@ This is a monorepo containing two independently deployable services:
 ```bash
 git clone https://github.com/alkhatibdev/arabic-semantic-game.git
 cd arabic-semantic-game
-docker compose up --build
+./scripts/init-env.sh   # creates .env with generated database and Redis passwords
+docker compose up
 ```
 
-There is no seeding step: today's word is drawn from the word pool the first time anyone opens the game.
+This downloads prebuilt images for Intel and Apple Silicon, so nothing is compiled on your machine. There is no seeding step: today's word is drawn from the word pool the first time anyone opens the game.
+
+Every setting lives in `.env`, which is gitignored. There are no default passwords: compose refuses to start until they are set. On Windows without a shell, copy `.env.example` to `.env` and fill in the two passwords using letters and digits.
 
 - Game: http://localhost:3000
 - API documentation: http://localhost:8000/docs
 
-The first start downloads the embedding model (approximately 500 MB) and takes a few minutes. Subsequent starts reuse the cached model.
+The first start also downloads the embedding model (approximately 500 MB). Later starts reuse it.
+
+<details>
+<summary>Changed the code, or want to build from source?</summary>
+
+```bash
+docker compose up --build
+```
+
+`docker compose up` uses the published images, so your local changes only appear after `--build`. The first build takes several minutes, mostly installing PyTorch and building the Next.js app. Rebuilds reuse cached layers and downloads.
+
+To update the prebuilt images to the latest version, run `docker compose pull`.
+
+</details>
 
 <details>
 <summary>Port already in use?</summary>
 
-If you already run PostgreSQL or Redis locally, the containers cannot bind those ports. Override them:
-
-```bash
-POSTGRES_PORT=55432 REDIS_PORT=56379 docker compose up --build
-```
-
-Only the host-side ports change. Services still communicate using their default ports inside the Docker Compose network.
+PostgreSQL and Redis are not published to your machine at all, so they never clash with ones you already run. Only the game (3000) and the API (8000) are, and only on `127.0.0.1`. To move them, set `WEB_PORT` / `API_PORT` in `.env`; the URLs and CORS follow automatically. The prebuilt web image expects the API on port 8000, so after changing `API_PORT` run `docker compose up --build`.
 
 </details>
 

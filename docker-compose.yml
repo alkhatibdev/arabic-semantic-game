@@ -1,44 +1,55 @@
+# Every setting comes from .env. Create it with ./scripts/init-env.sh, or see
+# .env.example. Secrets have no defaults: compose refuses to start without them.
+
 services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: arabic_semantic_game
-    ports:
-      # Loopback-only: this database has throwaway credentials and must not be
-      # reachable from outside the host. The api service reaches it over the
-      # compose network regardless.
-      # Override if you already run Postgres locally: POSTGRES_PORT=55432 docker compose up
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-game}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set. Run ./scripts/init-env.sh to create .env, or see .env.example}
+      POSTGRES_DB: ${POSTGRES_DB:-arabic_semantic_game}
+    # No published port: only the api service reaches the database, over the
+    # compose network. For a shell: docker compose exec postgres psql -U game arabic_semantic_game
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
-    ports:
-      # Loopback-only: this Redis has no authentication at all.
-      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is not set. Run ./scripts/init-env.sh to create .env, or see .env.example}
+    # The password comes from the environment, so it never appears in this file.
+    command: ["sh", "-c", 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
+    # No published port, like postgres.
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      # redis-cli exits 0 even when authentication fails, so check the reply.
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   api:
+    # Prebuilt for Intel and Apple Silicon by .github/workflows/images.yml.
+    # `docker compose up` downloads it, and builds from ./api only if the
+    # download fails. After changing the code, `docker compose up --build`.
+    image: ghcr.io/alkhatibdev/arabic-semantic-game-api:latest
     build: ./api
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/arabic_semantic_game
-      RATE_LIMIT_STORAGE_URI: redis://redis:6379
-      CORS_ORIGINS: '["http://localhost:3000"]'
-      ENVIRONMENT: development
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-game}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-arabic_semantic_game}
+      RATE_LIMIT_STORAGE_URI: redis://:${REDIS_PASSWORD}@redis:6379
+      CORS_ORIGINS: '["${WEB_URL:-http://localhost:${WEB_PORT:-3000}}"]'
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      MAX_HINTS_PER_USER: ${MAX_HINTS_PER_USER:-3}
+      SENTRY_DSN: ${SENTRY_DSN:-}
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8000}:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,19 +61,24 @@ services:
     command: >
       sh -c "alembic upgrade head &&
              uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    restart: unless-stopped
 
   web:
+    # Prebuilt, like api, for the default API URL (http://localhost:8000). With
+    # a different API_PORT or API_URL, run `docker compose up --build`:
+    # NEXT_PUBLIC_* values are baked in at build time.
+    image: ghcr.io/alkhatibdev/arabic-semantic-game-web:latest
     build:
       context: ./web
       args:
-        # NEXT_PUBLIC_* values are baked in at build time. This is the URL the
-        # browser calls, so it is localhost, not the compose service name.
-        NEXT_PUBLIC_API_URL: http://localhost:8000
-        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        NEXT_PUBLIC_API_URL: ${API_URL:-http://localhost:${API_PORT:-8000}}
+        NEXT_PUBLIC_SITE_URL: ${WEB_URL:-http://localhost:${WEB_PORT:-3000}}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-3000}:3000"
     depends_on:
       - api
+    restart: unless-stopped
 
 volumes:
   postgres_data:
