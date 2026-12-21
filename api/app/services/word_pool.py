@@ -90,7 +90,7 @@ def entry_errors(entry: PoolEntry) -> list[str]:
     elif any(ch.isspace() for ch in word):
         errors.append("must be a single word, without spaces")
     elif _DIACRITICS_RE.search(word):
-        errors.append("must be written without diacritics or tatweel")
+        errors.append("must be written without diacritics (تشكيل) or tatweel")
     elif not _ARABIC_WORD_RE.match(word):
         errors.append("may contain Arabic letters only")
 

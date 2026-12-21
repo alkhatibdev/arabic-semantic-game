@@ -1,5 +1,5 @@
 {
-  "_comment": "The word pool. Each date's word is drawn from here the first time anyone opens that date, so this file reveals no answers. Add words by pull request: one Arabic word per entry, without diacritics; hints are optional. Run `python scripts/validate_word_pool.py --fix` before committing. See docs/word-pool.md.",
+  "_comment": "The word pool. Each date's word is drawn from here the first time anyone opens that date, so this file reveals no answers. Add words by pull request: one singular Arabic word per entry, without diacritics (تشكيل); hints are optional. Run `python scripts/validate_word_pool.py --fix` before committing. See docs/word-pool.md.",
   "words": [
     {"word": "باب", "hints": ["يُفتح ويُغلق", "مدخل للبيت", "له مفتاح ومقبض"]},
     {"word": "بحر", "hints": ["واسع وأزرق", "ماؤه مالح", "تسبح فيه الأسماك"]},

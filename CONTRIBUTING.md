@@ -75,7 +75,9 @@ point, not an oracle. Keep a single head.
 
 A good target word is:
 
-- A real Modern Standard Arabic word, written **without diacritics**
+- A real Modern Standard Arabic word, written **without diacritics (تشكيل)**:
+  `كتاب`, not `كِتَاب`
+- **Singular**: not plural or dual. `كتاب`, not `كتب` or `كتابان`
 - A **single token**: no spaces, no multi-word phrases
 - Concrete enough that semantic neighbours exist (`مطر`, `جسر`, `عدالة` are
   good; extremely rare or highly technical terms are not)
@@ -89,7 +91,8 @@ Words are added with a **pull request** to
    `{"word": "جسر", "hints": ["يُعبر عليه النهر"]}`. No hint may contain
    the word itself.
 2. Run `python scripts/validate_word_pool.py --fix` from `api/`. It puts the
-   file in sorted, canonical form and reports anything invalid.
+   file in sorted, canonical form and reports anything invalid, تشكيل
+   included. It cannot tell a plural from a singular, so check that yourself.
 3. Open the PR. CI runs the same checks, and also checks that the embedding
    model knows every word.
 

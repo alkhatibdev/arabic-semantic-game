@@ -12,7 +12,8 @@ body:
         suggested here are added to the pool by PR too.
 
         A good target word is a real Modern Standard Arabic word, written
-        **without diacritics**, a **single token**, and concrete enough to have
+        **singular** (not plural or dual), written **without diacritics
+        (تشكيل)**, a **single token**, and concrete enough to have
         semantic neighbours. Nothing offensive, and no private individuals' names.
 
         Every suggestion is reviewed before it can appear. Nothing is
@@ -47,7 +48,7 @@ body:
     attributes:
       label: Please confirm
       options:
-        - label: These are single words without diacritics
+        - label: These are single, singular words, written without diacritics (تشكيل)
           required: true
         - label: None of these is offensive, a slur, or a private individual's name
           required: true

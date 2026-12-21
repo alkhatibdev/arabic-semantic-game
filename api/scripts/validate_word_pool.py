@@ -1,9 +1,13 @@
 """
 Check the word pool, and optionally put it in canonical form.
 
-Every entry must be one Arabic word: letters only, no diacritics, no spaces, 2
-to 15 letters long, and not already in the pool. Hints are optional, and none
-may contain the word it hints at. The file itself must be in canonical form:
+Every entry must be one Arabic word: letters only, no diacritics (تشكيل), no
+spaces, 2 to 15 letters long, and not already in the pool. Hints are optional,
+and none may contain the word it hints at.
+
+Words must also be singular, but no script can check that: broken plurals
+such as كتب look like any other word, and singular nouns such as نبات or سكين
+end the way sound plurals do. The reviewer checks it. The file itself must be in canonical form:
 one entry per line, sorted by word. --fix rewrites it that way, so nobody has
 to sort it by hand.
 

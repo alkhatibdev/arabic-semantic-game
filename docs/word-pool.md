@@ -100,15 +100,18 @@ on every pull request, and by `scripts/validate_word_pool.py`:
 
 - Arabic letters only: no Latin letters, digits or punctuation
 - One word, with no spaces
-- No diacritics or tatweel
+- No diacritics (تشكيل) or tatweel
 - 2 to 15 letters
 - Not already in the pool
 - No hint contains the word itself, compared with diacritics removed
 - Known to the embedding model's tokenizer. This check needs a download, so
   it runs in its own CI workflow (`word-pool.yml`), only when the pool changes.
 
-What no script can check: the word is real Modern Standard Arabic, concrete
-enough to have semantic neighbours, and not offensive. Every word is reviewed
+What no script can check: the word is **singular** (not plural or dual), real
+Modern Standard Arabic, concrete enough to have semantic neighbours, and not
+offensive. Singular in particular cannot be automated: a broken plural such as
+كتب looks like any other word, and singular nouns such as نبات, سكين or إنسان
+end the way sound plurals and duals do. Every word is reviewed
 by a maintainer in the pull request. Nothing reaches the pool without review,
 because one bad word spoils the day for every player at once.
 
