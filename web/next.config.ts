@@ -17,13 +17,13 @@ const gaEnabled = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
 /**
  * Content-Security-Policy.
  *
- * script-src keeps 'unsafe-inline' because two inline scripts are deliberate:
- * the pre-paint theme script in app/layout.tsx (moving it to a file would
- * reintroduce the flash it exists to prevent) and the gtag bootstrap. Tightening
- * this to nonces means a middleware that generates one per request, which opts
- * every page out of static rendering - a real cost for a site that is otherwise
- * fully static. The headers below are the part that carries weight today; the
- * nonce upgrade is worth doing if inline scripts ever take untrusted input.
+ * script-src keeps 'unsafe-inline' for the inline scripts Next.js writes into
+ * every page to hydrate it, and for the gtag bootstrap in app/layout.tsx.
+ * Tightening this to nonces means a middleware that generates one per request,
+ * which opts every page out of static rendering - a real cost for a site that
+ * is otherwise fully static. The headers below are the part that carries weight
+ * today; the nonce upgrade is worth doing if inline scripts ever take untrusted
+ * input.
  *
  * Dev adds 'unsafe-eval' and websocket connections, which HMR needs.
  */

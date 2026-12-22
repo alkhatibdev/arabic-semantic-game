@@ -1,33 +1,37 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { ReactNode, useEffect, useId, useRef } from "react";
+import { useEffect, useEffectEvent, useId, useRef, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { IconButton } from "@/components/ui/Button";
+import { IconClose } from "@/components/ui/icons";
+import { cx } from "@/lib/cx";
 
 interface ModalProps {
-  /** Accessible name for the dialog, announced on open. */
-  label: string;
+  /** Shown at the top, and the name screen readers announce on open. */
+  title: string;
+  onClose: () => void;
   children: ReactNode;
-  onClose?: () => void;
-  /** Tailwind max-width class for the panel. */
-  widthClass?: string;
+  className?: string;
 }
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Shared dialog shell: backdrop, animation, and the accessibility behaviour the
- * three game modals all need - a real dialog role, Escape to close, focus moved
- * in on open and restored on close, and Tab kept inside the panel.
+ * The dialog shell every modal uses: a sheet rising from the bottom on phones,
+ * a centred card on wider screens.
+ *
+ * It handles what a dialog must: Escape and the backdrop close it, focus moves
+ * in on open and back out on close, and Tab stays inside. Render it inside
+ * <AnimatePresence> so it can animate out.
  */
-export default function Modal({ label, children, onClose, widthClass = "max-w-md" }: ModalProps) {
+export function Modal({ title, onClose, children, className }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const previouslyFocused = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const close = useEffectEvent(onClose);
 
   useEffect(() => {
-    previouslyFocused.current = document.activeElement as HTMLElement | null;
-
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const first = panel?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? panel)?.focus();
@@ -35,15 +39,13 @@ export default function Modal({ label, children, onClose, widthClass = "max-w-md
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onClose?.();
+        close();
         return;
       }
-
       if (event.key !== "Tab" || !panel) return;
 
       const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
       if (focusable.length === 0) return;
-
       const edge = event.shiftKey ? focusable[0] : focusable[focusable.length - 1];
       if (document.activeElement === edge) {
         event.preventDefault();
@@ -58,39 +60,47 @@ export default function Modal({ label, children, onClose, widthClass = "max-w-md
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = overflow;
-      previouslyFocused.current?.focus();
+      previouslyFocused?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
-    <AnimatePresence>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-sky-edge/80 sm:items-center sm:p-4"
+      onClick={onClose}
+    >
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center z-50 p-4"
-        onClick={onClose}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 40, opacity: 0 }}
+        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+        onClick={(event) => event.stopPropagation()}
+        className={cx(
+          "flex max-h-[88dvh] w-full flex-col rounded-t-[22px] border-[2.5px] border-b-0 border-ink bg-surface text-paper outline-none sm:max-w-md sm:rounded-[22px] sm:border-b-[2.5px] sm:shadow-ledge",
+          className
+        )}
       >
-        <motion.div
-          ref={panelRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          tabIndex={-1}
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.8, opacity: 0 }}
-          transition={{ type: "spring", duration: 0.5 }}
-          className={`bg-white dark:bg-gray-800 rounded-2xl p-8 ${widthClass} w-full shadow-2xl max-h-[90vh] overflow-y-auto focus:outline-none`}
-          onClick={(e) => e.stopPropagation()}
-          dir="rtl"
-        >
-          <h2 id={titleId} className="sr-only">
-            {label}
+        <div className="flex shrink-0 items-center justify-between gap-3 ps-5 pe-3 pt-3 pb-2">
+          <h2 id={titleId} className="text-lg font-bold">
+            {title}
           </h2>
+          <IconButton label="إغلاق" onClick={onClose}>
+            <IconClose width={18} height={18} />
+          </IconButton>
+        </div>
+        <div className="min-h-0 overflow-y-auto px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {children}
-        </motion.div>
+        </div>
       </motion.div>
-    </AnimatePresence>
+    </motion.div>
   );
 }

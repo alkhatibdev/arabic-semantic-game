@@ -1,10 +1,9 @@
 import type { GtagParams } from "@/types/analytics";
 
-export const FLAG_GIVEUP = "giveup-flag";
-
-export const getTodayDateUTC = () => {
-  return new Date().toISOString().slice(0, 10);
-};
+/** Today's challenge date (YYYY-MM-DD). Challenges change at midnight UTC for everyone. */
+export function getTodayDateUTC(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
 
 /**
  * Shift a YYYY-MM-DD date by whole days, staying in UTC.
@@ -19,31 +18,29 @@ export function shiftDateUTC(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function getSimilarityColor(score: number): string {
-  if (score >= 100)
-    return "bg-green-100 dark:bg-green-900/40 border-green-300 dark:border-green-800";
-  if (score >= 70) return "bg-lime-100 dark:bg-lime-900/40 border-lime-300 dark:border-lime-800";
-  if (score >= 50)
-    return "bg-yellow-100 dark:bg-yellow-900/40 border-yellow-300 dark:border-yellow-800";
-  if (score >= 30)
-    return "bg-orange-100 dark:bg-orange-900/40 border-orange-300 dark:border-orange-800";
-  return "bg-red-100 dark:bg-red-900/40 border-red-300 dark:border-red-800";
+// Western digits, like every other number in the interface.
+const challengeDateFormat = new Intl.DateTimeFormat("ar-u-nu-latn", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+/** "22 ديسمبر" */
+export function formatChallengeDate(date: string): string {
+  return challengeDateFormat.format(new Date(`${date}T00:00:00Z`));
 }
 
-export function getSimilarityGradient(score: number): string {
-  // Using actual CSS color values for proper gradients
-  if (score >= 100) return "#22c55e, #16a34a"; // green-500 to green-600
-  if (score >= 70) return "#84cc16, #65a30d"; // lime-500 to lime-600
-  if (score >= 50) return "#eab308, #ca8a04"; // yellow-500 to yellow-600
-  if (score >= 30) return "#f97316, #ea580c"; // orange-500 to orange-600
-  return "#ef4444, #dc2626"; // red-500 to red-600
+/** Milliseconds from `now` until the next challenge starts, at midnight UTC. */
+export function msUntilNextChallenge(now: Date = new Date()): number {
+  const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return nextMidnight - now.getTime();
 }
 
-export function getShareText(attempts: number, gameNumber: number, won: boolean): string {
-  const header = `🎯 ألعاب تفكير وتحدي - تحدي التشابه والتقارب \n🏆 التحدي رقم #${gameNumber}\n`;
-  return won
-    ? `${header}✅ فزت في ${attempts} محاولة!\n`
-    : `${header}✅ لعبت ${attempts} محاولة!\n`;
+/** "14:27:09" */
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const parts = [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60];
+  return parts.map((part) => String(part).padStart(2, "0")).join(":");
 }
 
 export function sendGAEvent(eventName: string, eventParams: GtagParams = {}) {

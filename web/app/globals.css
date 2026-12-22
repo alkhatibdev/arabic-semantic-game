@@ -1,51 +1,123 @@
 @import "tailwindcss";
 
-@variant dark (&:is(.dark *));
+/*
+ * Design tokens for مدار. Every colour, shadow and font in the interface comes
+ * from here, through the utilities Tailwind generates from these names:
+ * bg-surface, text-muted, fill-band-near, shadow-ledge, and so on.
+ *
+ * Tailwind's default palette is switched off, so a stray `bg-blue-500` styles
+ * nothing instead of quietly drifting from the brand. To add a colour, add a
+ * token here.
+ */
+@theme {
+  --color-*: initial;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* The night sky. Pages sit on the edge colour, lit from the centre of the map. */
+  --color-sky-center: #172b66;
+  --color-sky: #0c173a;
+  --color-sky-edge: #060b20;
+
+  /* Surfaces and text */
+  --color-surface: #12235a; /* cards and drawers */
+  --color-surface-raised: #22357a; /* dividers and highlighted rows */
+  --color-ink: #040814; /* outlines, and text on light fills */
+  --color-paper: #f2f4fa; /* text on the sky, and light fills */
+  --color-muted: #9daad0; /* secondary text */
+  --color-placeholder: #5b6585;
+  --color-handle: #6478b0;
+  --color-disabled: #2a3a66;
+
+  /* Accents */
+  --color-lapis: #3360da; /* the ledge under raised elements */
+  --color-gold: #ffc247; /* main actions and the best score */
+  --color-coral: #ff9466; /* counts and badges */
+
+  /*
+   * Proximity bands, far to near: cold blues that brighten as a guess nears the
+   * word, then warm orange and gold once it is close. Each step is lighter than
+   * the one before, so the order reads even in grayscale or with colour
+   * blindness. The thresholds live in lib/proximity.ts; the secret word itself
+   * is the gold sun at the end of the scale.
+   */
+  --color-band-far: #3554b6;
+  --color-band-distant: #437dd7;
+  --color-band-orbit: #56a4e2;
+  --color-band-near: #fa9535;
+  --color-band-close: #ffc247;
+
+  --font-sans: var(--font-readex), "Segoe UI", Tahoma, sans-serif;
+
+  /* The ledge: a solid offset under raised elements. Never blurred, never a glow. */
+  --shadow-ledge-sm: 0 3px 0 var(--color-lapis);
+  --shadow-ledge: 0 4px 0 var(--color-lapis);
 }
 
-.dark {
-  --background: #0f172a;
-  --foreground: #f1f5f9;
-}
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-sky-edge);
+  }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: var(--font-tajawal), "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
-}
+  body {
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  /* Arabic needs taller lines than Latin, or dots and descenders collide. */
+  h1,
+  h2,
+  h3 {
+    line-height: 1.35;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
   }
 }
 
-/* RTL Support */
-[dir="rtl"] {
-  text-align: right;
+/*
+ * The one light in the scene: a glow behind the centre of the map, fading into
+ * the night. Screens without the map (loading, errors) use it as a background;
+ * components/game/OrbitMap.tsx draws the same three stops around the map itself.
+ */
+@utility bg-sky-glow {
+  background: radial-gradient(
+    circle at 50% 46%,
+    var(--color-sky-center) 0%,
+    var(--color-sky) 40%,
+    var(--color-sky-edge) 100%
+  );
 }
 
-/* Animations */
-@keyframes slideIn {
+@layer components {
+  /* Rings that ripple out from the centre of the map. */
+  .orbit-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orbit-pulse {
+      animation: orbit-pulse 2.8s ease-out infinite;
+    }
+
+    /* Half a cycle ahead, so the two rings take turns from the first frame. */
+    .orbit-pulse-late {
+      animation-delay: -1.4s;
+    }
+  }
+}
+
+@keyframes orbit-pulse {
   from {
-    opacity: 0;
-    transform: translateY(-10px);
+    transform: scale(1);
+    opacity: 0.7;
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: scale(2.6);
+    opacity: 0;
   }
-}
-
-.animate-slide-in {
-  animation: slideIn 0.3s ease-out;
 }

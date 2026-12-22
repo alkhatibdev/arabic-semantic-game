@@ -1,6 +1,7 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { GameBoard } from "@/components/game/GameBoard";
 import { getChallenge } from "@/lib/api";
-import GameBoard from "@/components/GameBoard";
+import { formatChallengeDate } from "@/lib/utils";
 
 type Props = {
   params: Promise<{ date: string }>;
@@ -11,27 +12,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   try {
     const challenge = await getChallenge(date);
-
     if (challenge.has_challenge) {
-      return {
-        title: `التحدي رقم #${challenge.game_number} | تحدي التشابه والتقارب`,
-        description:
-          "خمن الكلمة السرّية من خلال التشابه الدلالي بين الكلمات! كل محاولة تقرّبك من المعنى.",
-      };
+      return { title: `التحدي #${challenge.game_number} · ${formatChallengeDate(date)}` };
     }
   } catch {
-    // Fall through to the default metadata if the API is unreachable.
+    // The API is unreachable, or the date is not a date: keep the default title.
   }
-
-  return {
-    title: "تحدي التشابه والتقارب | ألعاب تفكير وتحدي",
-    description:
-      "خمن الكلمة السرّية من خلال التشابه الدلالي بين الكلمات! كل محاولة تقرّبك من المعنى.",
-  };
+  return {};
 }
 
 export default async function GamePage({ params }: Props) {
   const { date } = await params;
 
-  return <GameBoard date={date} />;
+  // Keyed by date, so moving between days starts each game from a clean slate.
+  return <GameBoard key={date} date={date} />;
 }

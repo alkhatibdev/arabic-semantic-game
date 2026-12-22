@@ -7,12 +7,15 @@ for improvement. The lists below are where help goes furthest.
 
 - **Words.** The pool always needs more good Arabic words. See
   [Suggesting words](#suggesting-words).
-- **Screenshots.** The README has light and dark captures of a game in
-  progress; a win screen and a mobile view would round it out.
-- **Tests.** The API has unit and integration suites; the web app has none.
-  Component tests are the biggest gap.
-- **Accessibility.** The modals got a pass recently; the guess list and score
-  bars have not.
+- **Screenshots.** The README shows a game in progress on a phone and on a
+  desktop; a win screen would round it out.
+- **Tests.** The API has unit and integration suites. The web app tests its
+  logic in `web/lib`, but no components yet; component tests are the biggest
+  gap.
+- **Accessibility.** The interface was built for screen readers and keyboards:
+  it has a spoken status line, a labelled proximity meter, a described map and
+  focus-trapped sheets. It has not been tried with real assistive technology
+  yet, so reports from VoiceOver, TalkBack or NVDA users help a lot.
 
 ## Development setup
 
@@ -56,6 +59,7 @@ cd web
 npm run lint
 npm run typecheck
 npm run format
+npm test
 npm run build
 ```
 

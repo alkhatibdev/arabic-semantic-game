@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="web/public/og-image.png" alt="Arabic Semantic Game" width="640">
+<img src="web/app/opengraph-image.png" alt="مدار: guess the word from its meaning, on a map where guesses orbit a secret word at the centre" width="640">
 
-# Arabic Semantic Game · تحدي التشابه والتقارب
+# مدار · Madar
 
 **An open-source Arabic word game exploring semantic similarity and sentence embeddings.**
 
@@ -20,9 +20,11 @@ Powered by an Arabic sentence-embedding model, the game explores how machines re
 
 ## What is this?
 
-Arabic Semantic Game is a Semantle-style daily word puzzle built specifically for Arabic.
+Madar (مدار, "orbit") is a Semantle-style daily word puzzle built specifically for Arabic.
 
 Everyone gets the same secret word each day. Players submit guesses and receive a similarity score indicating how close each word is to the target in meaning. The game also includes hints and an archive of previous puzzles.
+
+Each guess appears as a planet on a map of meaning. The closer its meaning to the secret word, the nearer it orbits the centre and the warmer its colour: cold blue far out, orange and gold close in.
 
 Unlike traditional word games that rely on spelling, letter positions, or shared characters, this game uses **semantic similarity**. Two words can be closely related even when their written forms are completely different.
 
@@ -32,20 +34,20 @@ The project is also an exploration of Arabic NLP: taking sentence embeddings and
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/screenshot-light.png" alt="Arabic Semantic Game in light mode"></td>
-<td width="50%"><img src="docs/images/screenshot-dark.png" alt="Arabic Semantic Game in dark mode"></td>
+<td width="78%"><img src="docs/images/screenshot-desktop.png" alt="Madar on a desktop: the orbit map of a game in progress, beside the score, hints and guesses"></td>
+<td width="22%"><img src="docs/images/screenshot-mobile.png" alt="Madar on a phone: the closest guess and the proximity meter above the orbit map"></td>
 </tr>
 </table>
 
 For example, against the target `كتاب` (book):
 
-| Guess | Meaning | Similarity |
-|---|---|---:|
-| `قراءة` | Reading | 71.8% |
-| `مكتبة` | Library | 70.6% |
-| `سيارة` | Car | 37.5% |
+| Guess | Meaning | Score | Band |
+|---|---|---:|---|
+| `قراءة` | Reading | 71.8 | قريب (near) |
+| `مكتبة` | Library | 70.6 | قريب (near) |
+| `سيارة` | Car | 37.5 | بعيد جداً (far) |
 
-The scores come from semantic relationships, not shared letters.
+The scores come from semantic relationships, not shared letters. The game sorts them into five bands, from cold blue (far) to warm orange and gold (very close); the word itself is the gold sun at the centre of the map.
 
 ## How semantic scoring works
 
@@ -81,7 +83,7 @@ This is a monorepo containing two independently deployable services:
 | Path | Description |
 |---|---|
 | [`api/`](api/) | FastAPI backend: embeddings, scoring, game state, and hints. PostgreSQL + Redis. |
-| [`web/`](web/) | Next.js frontend: App Router, Tailwind v4, RTL Arabic, light/dark themes. |
+| [`web/`](web/) | Next.js frontend: App Router, Tailwind v4, RTL Arabic, a dark orbit-map interface. |
 | [`docs/`](docs/) | Architecture, API reference, scoring, configuration, and roadmap. |
 
 ## Quickstart
@@ -242,9 +244,7 @@ Third-party components:
 | Component | Usage | License |
 |---|---|---|
 | [Silma Embedding Matryoshka v0.1](https://huggingface.co/silma-ai/silma-embedding-matryoshka-v0.1) | Arabic semantic embeddings; fine-tuned from AraBERT | Apache-2.0 |
-| [Tajawal](https://fonts.google.com/specimen/Tajawal) | Arabic typeface | SIL OFL 1.1 |
-| [Heroicons](https://heroicons.com) | Sun and moon icons | MIT |
-| [Bootstrap Icons](https://icons.getbootstrap.com) | Flame icon | MIT |
+| [Readex Pro](https://fonts.google.com/specimen/Readex+Pro) | Arabic and Latin typeface | SIL OFL 1.1 |
 
 The Arabic word pool is curated by hand, by the project and its contributors.
 
