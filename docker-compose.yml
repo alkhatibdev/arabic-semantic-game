@@ -48,6 +48,17 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       MAX_HINTS_PER_USER: ${MAX_HINTS_PER_USER:-3}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      HINT_LLM_ENABLED: ${HINT_LLM_ENABLED:-false}
+      HINT_LLM_BASE_URL: ${HINT_LLM_BASE_URL:-https://api.openai.com/v1}
+      HINT_LLM_API_KEY: ${HINT_LLM_API_KEY:-}
+      HINT_LLM_MODEL: ${HINT_LLM_MODEL:-}
+      HINT_LLM_TIMEOUT_SECONDS: ${HINT_LLM_TIMEOUT_SECONDS:-10}
+      HINT_LLM_MAX_CALLS_PER_DAY: ${HINT_LLM_MAX_CALLS_PER_DAY:-20}
+      MAX_GENERATED_HINTS_PER_WORD: ${MAX_GENERATED_HINTS_PER_WORD:-8}
+    # Lets HINT_LLM_BASE_URL reach a model running on this machine, as
+    # host.docker.internal. Docker Desktop has the name already; Linux does not.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8000}:8000"
     depends_on:

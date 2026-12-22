@@ -88,8 +88,8 @@ already shared.
 - **Nobody sorts by hand.** `python scripts/validate_word_pool.py --fix`
   rewrites the file in canonical form.
 - **Hints are optional.** When a word is drawn, its hints are copied into the
-  `word_hints` table. Words without hints are what on-demand hint generation
-  ([roadmap](roadmap.md)) is for.
+  `word_hints` table. Words without hints are what [on-demand hint
+  generation](hints.md) is for.
 - `WORD_POOL_FILE` points the API at a different file. A relative path is
   resolved against `api/`.
 

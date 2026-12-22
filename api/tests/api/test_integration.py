@@ -323,3 +323,141 @@ async def test_ten_days_draw_ten_different_words(client):
     words = [w for d, w in drawn_words().items() if LAUNCH <= d <= TODAY]
     assert len(words) == 10
     assert len(set(words)) == 10
+
+
+# ---- Hints written on demand
+#
+# Launch day's word was inserted directly, so it has no hints of its own.
+
+
+@pytest.fixture
+def llm(monkeypatch):
+    """Turn hint generation on, with a stand-in for the model."""
+    import sqlalchemy as sa
+
+    from app.core.config import settings
+    from app.services.hint_generator import HintUnavailable, hint_generator
+
+    monkeypatch.setattr(settings, "HINT_LLM_ENABLED", True)
+    monkeypatch.setattr(settings, "HINT_LLM_MODEL", "test-model")
+
+    class LLM:
+        calls = 0
+        down = False
+
+    fake = LLM()
+
+    async def generate(word, existing):
+        fake.calls += 1
+        number = len(existing) + 1
+        await asyncio.sleep(0.2)
+        if fake.down:
+            raise HintUnavailable("down")
+        return f"تلميح {number}"
+
+    monkeypatch.setattr(hint_generator, "generate", generate)
+    yield fake
+
+    engine = _sync_engine()
+    with engine.begin() as conn:
+        conn.execute(sa.text("DELETE FROM word_hints WHERE generated_by IS NOT NULL"))
+    engine.dispose()
+
+
+async def test_no_hints_and_no_generation_is_404(client, player):
+    assert (await client.post(f"/api/v1/game/{LAUNCH}/hints/{player}")).status_code == 404
+
+
+async def test_a_generated_hint_is_shared_with_later_players(client, player, llm):
+    first = await client.post(f"/api/v1/game/{LAUNCH}/hints/{player}")
+    assert first.status_code == 200
+    assert first.json() == {"hint_text": "تلميح 1", "hint_order": 1}
+
+    second = await client.post(f"/api/v1/game/{LAUNCH}/hints/{uuid.uuid4()}")
+    assert second.json() == first.json()
+    assert llm.calls == 1
+
+    for _ in range(2):
+        assert (await client.post(f"/api/v1/game/{LAUNCH}/hints/{player}")).status_code == 200
+    assert (await client.post(f"/api/v1/game/{LAUNCH}/hints/{player}")).status_code == 403
+    assert llm.calls == 3
+
+
+async def test_a_crowd_asking_at_once_costs_one_call_and_blocks_nobody(client, player, llm):
+    """
+    Forty players is far more than the fifteen connections in the pool. If
+    waiting for the model held one each, the unrelated request would starve.
+    """
+    crowd = [
+        asyncio.create_task(client.post(f"/api/v1/game/{LAUNCH}/hints/{uuid.uuid4()}"))
+        for _ in range(40)
+    ]
+    await asyncio.sleep(0.1)
+    other = await asyncio.wait_for(client.get(f"/api/v1/game/{TODAY}/state/{player}"), timeout=5)
+    assert other.status_code == 200
+
+    responses = await asyncio.gather(*crowd)
+    assert {r.status_code for r in responses} == {200}
+    assert {r.json()["hint_text"] for r in responses} == {"تلميح 1"}
+    assert llm.calls == 1
+
+
+@pytest.mark.parametrize("day", [LAUNCH, TODAY], ids=["generated", "from-the-pool"])
+async def test_a_double_click_uses_one_hint(client, player, llm, day):
+    """A brand-new player, too: both requests also try to create the user."""
+    responses = await asyncio.gather(
+        *(client.post(f"/api/v1/game/{day}/hints/{player}") for _ in range(2))
+    )
+    assert [r.status_code for r in responses] == [200, 200]
+    assert responses[0].json() == responses[1].json()
+    assert len((await client.get(f"/api/v1/game/{day}/hints/{player}")).json()) == 1
+
+
+async def test_a_failing_model_is_a_503_that_costs_the_player_nothing(client, player, llm):
+    llm.down = True
+    r = await client.post(f"/api/v1/game/{LAUNCH}/hints/{player}")
+    assert r.status_code == 503
+    assert "تلميح" in r.json()["detail"]
+    assert (await client.get(f"/api/v1/game/{LAUNCH}/hints/{player}")).json() == []
+
+    # Words that already have hints are unaffected.
+    assert (await client.post(f"/api/v1/game/{TODAY}/hints/{player}")).status_code == 200
+
+
+async def test_generation_stops_at_the_per_word_limit(client, player, llm, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "MAX_GENERATED_HINTS_PER_WORD", 2)
+    codes = [
+        (await client.post(f"/api/v1/game/{LAUNCH}/hints/{player}")).status_code for _ in range(3)
+    ]
+    assert codes == [200, 200, 404]
+    assert llm.calls == 2
+
+
+async def test_a_word_that_comes_round_again_starts_with_fresh_hints(client, player):
+    """Hints used in one game must not be spent, or shown, in a later one."""
+    import sqlalchemy as sa
+
+    earlier = TODAY - timedelta(days=1)
+    await client.get(f"/api/v1/challenges/{earlier}")
+    original = drawn_words()[earlier]
+
+    def set_word(word):
+        engine = _sync_engine()
+        with engine.begin() as conn:
+            conn.execute(
+                sa.text("UPDATE daily_words SET word = :w WHERE date = :d"),
+                {"w": word, "d": earlier},
+            )
+        engine.dispose()
+
+    set_word(drawn_words()[TODAY])
+    try:
+        for _ in range(3):
+            await client.post(f"/api/v1/game/{earlier}/hints/{player}")
+        state = (await client.get(f"/api/v1/game/{TODAY}/state/{player}")).json()
+        assert state["hints"] == []
+        assert (await client.post(f"/api/v1/game/{TODAY}/hints/{player}")).status_code == 200
+    finally:
+        set_word(original)

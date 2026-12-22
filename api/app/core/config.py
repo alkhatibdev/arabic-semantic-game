@@ -2,7 +2,7 @@
 
 import os
 
-from pydantic import Field
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -63,6 +63,18 @@ class Settings(BaseSettings):
     # Hints
     MAX_HINTS_PER_USER: int = 3
 
+    # Writing hints on demand with an LLM, for words that have none left. Off by
+    # default, so a clone needs no key. Works with any OpenAI-compatible API.
+    # See docs/hints.md.
+    HINT_LLM_ENABLED: bool = False
+    HINT_LLM_BASE_URL: str = "https://api.openai.com/v1"
+    HINT_LLM_API_KEY: SecretStr = SecretStr("")
+    HINT_LLM_MODEL: str = ""
+    HINT_LLM_TIMEOUT_SECONDS: float = 10
+    MAX_GENERATED_HINTS_PER_WORD: int = 8
+    # A hard stop on spending, whatever goes wrong. Counted per API process.
+    HINT_LLM_MAX_CALLS_PER_DAY: int = 20
+
     # Rate limiting: requires Redis when enabled.
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_STORAGE_URI: str = "redis://localhost:6379"
@@ -73,6 +85,13 @@ class Settings(BaseSettings):
         case_sensitive=True,
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def _hint_model_is_named(self) -> "Settings":
+        """Fail at startup, not when the first player asks for a hint."""
+        if self.HINT_LLM_ENABLED and not self.HINT_LLM_MODEL:
+            raise ValueError("HINT_LLM_ENABLED=true needs HINT_LLM_MODEL to be set")
+        return self
 
 
 # Global settings instance

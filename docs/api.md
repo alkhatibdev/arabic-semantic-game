@@ -112,10 +112,14 @@ Rate limit: 10/min. Reveals the next unseen hint.
 ```
 
 - `403`: the player has used their allowance (`MAX_HINTS_PER_USER`)
-- `404`: no challenge for that date, or no hints authored for that word
+- `404`: no challenge for that date, or the word has no more hints to give
+- `503`: a hint could not be written just now. Nothing is used up, and trying
+  again later may work. Only happens with
+  [hint generation](hints.md) turned on.
 
-The `404` case is common today, because hints are authored by hand. On-demand
-generation is the planned fix. See [roadmap.md](roadmap.md).
+The allowance is per game. When a word comes round again on a later date, its
+hints start fresh. Requests sent at the same moment, such as a double click,
+get the same hint and use one.
 
 ## Removed endpoints
 

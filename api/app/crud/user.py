@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud.base import CRUDBase
@@ -28,10 +29,14 @@ class CRUDUser(CRUDBase[User, User, User]):
         """Get user by ID or create if doesn't exist."""
         user = await self.get_by_id(db, user_id)
         if not user:
-            user = User(id=user_id, username=username)
-            db.add(user)
-            await db.flush()
-            await db.refresh(user)
+            # Two first requests from one new player can arrive together. The
+            # second insert waits for the first, then does nothing.
+            await db.execute(
+                insert(User)
+                .values(id=user_id, username=username)
+                .on_conflict_do_nothing(index_elements=["id"])
+            )
+            user = await self.get_by_id(db, user_id)
         return user
 
 

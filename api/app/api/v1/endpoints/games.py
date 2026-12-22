@@ -143,7 +143,9 @@ async def get_game_state(
 
     status = await game_service.get_game_status(db=db, user_id=user_id, challenge_date=parsed_date)
 
-    hints = await hint_service.get_user_provided_hints(db=db, user_id=user_id, word=daily_word.word)
+    hints = await hint_service.get_user_provided_hints(
+        db=db, user_id=user_id, daily_word_id=daily_word.id
+    )
 
     return GameStateResponse(
         challenge_date=parsed_date,
@@ -173,7 +175,9 @@ async def get_hints(
     if not daily_word:
         raise HTTPException(status_code=404, detail="Challenge not found for this date")
 
-    hints = await hint_service.get_user_provided_hints(db=db, user_id=user_id, word=daily_word.word)
+    hints = await hint_service.get_user_provided_hints(
+        db=db, user_id=user_id, daily_word_id=daily_word.id
+    )
     return [WordHintResponse(hint_text=h.hint_text, hint_order=h.hint_order) for h in hints]
 
 

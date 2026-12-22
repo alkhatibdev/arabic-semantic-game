@@ -38,8 +38,10 @@ Two services, one database, one cache.
 7. The response carries the 0-100 score, the raw cosine, correctness, and the
    player's attempt count.
 
-The session commits once, in the `get_db` dependency's teardown. The one
-exception is a draw, which commits immediately to release its lock.
+The session commits once, in the `get_db` dependency's teardown. There are
+two exceptions. A draw commits immediately to release its lock, and
+[writing a hint](hints.md) commits before calling the LLM, so that no database
+connection is held while waiting for it.
 
 ## Layers in `api/app`
 
@@ -61,8 +63,8 @@ Endpoints never touch the ORM directly; services never build HTTP responses.
 | `users` | Anonymous players. Primary key is the client-supplied UUID. |
 | `daily_words` | One row per date that has been opened: the word drawn for it. `date` is unique. Also the record of which words have been used. |
 | `user_guesses` | Every guess, with both scores. Unique on (user, word, guess) so a repeat is idempotent. `is_given_up` marks the revealed answer. |
-| `word_hints` | Hints, keyed by word text and ordered by `hint_order`. |
-| `user_word_hints` | Which hints a given player has unlocked. |
+| `word_hints` | Hints, keyed by word text and ordered by `hint_order`. `generated_by` names the model for hints an LLM wrote, and is null for the rest. |
+| `user_word_hints` | Which hints a given player has unlocked in each day's game. Unique, so a hint is never counted twice. |
 
 `user_guesses.cosine_similarity` keeps the raw value alongside the scaled
 `similarity_score`, so the scoring curve can be changed later without losing
