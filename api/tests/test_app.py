@@ -22,9 +22,10 @@ def test_removed_endpoints_are_gone():
       target word to anonymous callers.
     - /populate-daily-words was an unauthenticated admin stub.
     """
-    paths = {route.path for route in app.routes}
-    assert "/api/v1/challenges/next-challenge/without-hints" not in paths
-    assert "/populate-daily-words" not in paths
+    client = TestClient(app)
+    for path in ("/api/v1/challenges/next-challenge/without-hints", "/populate-daily-words"):
+        assert client.get(path).status_code == 404
+        assert path not in app.openapi()["paths"]
 
 
 def test_cors_is_not_wildcard_and_not_credentialed():
@@ -57,6 +58,21 @@ async def test_rate_limit_identifier_ignores_forwarded_header():
     spoofed = await get_identifier(_Request({"X-Forwarded-For": "1.2.3.4"}))
     assert spoofed == "203.0.113.9", "X-Forwarded-For must not choose the bucket"
     assert await get_identifier(_Request({})) == "203.0.113.9"
+
+
+async def test_ipv6_clients_are_limited_by_network_not_address():
+    """One connection can use a fresh IPv6 address for every request."""
+    from app.core.rate_limiter import get_identifier
+
+    async def bucket(host):
+        return await get_identifier(
+            type("R", (), {"client": type("C", (), {"host": host})(), "headers": {}})()
+        )
+
+    assert await bucket("2001:db8:1:2::1") == await bucket("2001:db8:1:2:ffff::9")
+    assert await bucket("2001:db8:1:2::1") != await bucket("2001:db8:1:3::1")
+    assert await bucket("::ffff:203.0.113.9") != await bucket("::ffff:203.0.113.10")
+    assert await bucket("testclient") == "testclient"
 
 
 def test_rate_limiter_is_a_noop_when_disabled():

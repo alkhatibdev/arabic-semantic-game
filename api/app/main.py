@@ -3,7 +3,6 @@
 import logging
 from contextlib import asynccontextmanager
 
-import redis.asyncio as redis
 import sentry_sdk
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +11,7 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.ml_model import model_loader
-from app.core.rate_limiter import FastAPILimiter, RateLimiter, get_identifier
+from app.core.rate_limiter import RateLimiter, rate_limit_store
 from app.services.word_pool import pool_loader
 
 logger = logging.getLogger(__name__)
@@ -34,12 +33,7 @@ async def lifespan(app: FastAPI):
     model_loader.load_model()
 
     if settings.RATE_LIMIT_ENABLED:
-        redis_connection = redis.from_url(
-            settings.RATE_LIMIT_STORAGE_URI,
-            encoding="utf-8",
-            decode_responses=True,
-        )
-        await FastAPILimiter.init(redis_connection, identifier=get_identifier)
+        await rate_limit_store.connect(settings.RATE_LIMIT_STORAGE_URI)
         # Deliberately not logging the URI itself - it can carry a password.
         logger.info("Rate limiting enabled (Redis backend)")
     else:
@@ -59,7 +53,7 @@ async def lifespan(app: FastAPI):
     yield
 
     if settings.RATE_LIMIT_ENABLED:
-        await FastAPILimiter.close()
+        await rate_limit_store.close()
     logger.info("Shutting down")
 
 

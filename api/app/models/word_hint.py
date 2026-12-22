@@ -1,6 +1,6 @@
 """WordHint model."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import Column, DateTime, Index, Integer, String
 
@@ -18,9 +18,7 @@ class WordHint(Base):
     hint_order = Column(Integer, nullable=False, default=0)
     generated_by = Column(String, nullable=True)
     reviewed_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
 
     # Constraints and Indexes
     __table_args__ = (

@@ -126,7 +126,7 @@ PostgreSQL and Redis are not published to your machine at all, so they never cla
 
 ### Without Docker
 
-You will need **Python 3.10+**, **Node.js 20+**, **PostgreSQL 14+**, and **Redis**.
+You will need **Python 3.11+**, **Node.js 20+**, **PostgreSQL 14+**, and **Redis**.
 
 <details>
 <summary>Backend</summary>

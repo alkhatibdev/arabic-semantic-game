@@ -1,6 +1,6 @@
 """UserGuess model."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     Boolean,
@@ -40,9 +40,7 @@ class UserGuess(Base):
     cosine_similarity = Column(Float, nullable=False)
     is_correct = Column(Boolean, default=False, nullable=False)
     is_given_up = Column(Boolean, default=False, nullable=True)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
     user = relationship("User", back_populates="guesses")

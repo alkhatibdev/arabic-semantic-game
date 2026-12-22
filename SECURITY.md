@@ -38,6 +38,9 @@ behind a proxy, set `FORWARDED_ALLOW_IPS` to that proxy's address so uvicorn
 resolves the real client address — otherwise every visitor shares one bucket.
 Never set it to `*`. See [docs/configuration.md](docs/configuration.md#behind-a-proxy).
 
+Each endpoint has its own limit per client. IPv6 clients are counted by their /64
+network, since one connection can use a new address for every request.
+
 ### Spoiler surface
 
 The word pool is public, but no future answer exists anywhere. A date's word is
