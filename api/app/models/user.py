@@ -1,7 +1,7 @@
 """User model."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import Column, DateTime, String
 from sqlalchemy.dialects.postgresql import UUID
@@ -19,9 +19,7 @@ class User(Base):
     username = Column(
         String, unique=True, nullable=True, index=True
     )  # Nullable for anonymous users
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
     guesses = relationship("UserGuess", back_populates="user", cascade="all, delete-orphan")

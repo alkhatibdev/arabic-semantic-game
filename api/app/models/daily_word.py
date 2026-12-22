@@ -1,6 +1,6 @@
 """DailyWord model."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import Column, Date, DateTime, Index, Integer, String
 from sqlalchemy.orm import relationship
@@ -16,9 +16,7 @@ class DailyWord(Base):
     id = Column(Integer, primary_key=True, index=True)
     word = Column(String, nullable=False, index=True)
     date = Column(Date, unique=True, nullable=False, index=True)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
     guesses = relationship("UserGuess", back_populates="daily_word", cascade="all, delete-orphan")

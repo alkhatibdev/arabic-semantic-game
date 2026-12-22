@@ -1,6 +1,6 @@
 """Date helpers."""
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 
 def today_utc() -> date:
@@ -11,4 +11,4 @@ def today_utc() -> date:
     (web/lib/utils.ts), so every player in the world gets the same game for a
     given date. date.today() would use the server's local timezone instead.
     """
-    return datetime.now(timezone.utc).date()
+    return datetime.now(UTC).date()

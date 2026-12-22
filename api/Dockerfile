@@ -1,4 +1,4 @@
-FROM python:3.10-slim
+FROM python:3.13-slim
 
 # pip's defaults (15s timeout, 5 retries) give up on slow connections
 # halfway through a several-hundred-MB install. Be patient instead.

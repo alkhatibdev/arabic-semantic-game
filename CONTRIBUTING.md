@@ -29,14 +29,16 @@ ruff format .         # format
 pytest                # unit tests; no database or model download needed
 ```
 
-Integration tests run against a real PostgreSQL and are skipped unless you ask
-for them:
+Integration tests run against a real PostgreSQL and Redis, and are skipped unless
+you ask for them:
 
 ```bash
 docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:16-alpine
+docker run -d --name redis -p 127.0.0.1:56379:6379 redis:7-alpine
 
 RUN_INTEGRATION_TESTS=1 \
 DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55432/postgres \
+RATE_LIMIT_STORAGE_URI=redis://127.0.0.1:56379 \
 pytest tests/api
 ```
 
