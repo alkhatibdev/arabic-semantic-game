@@ -42,7 +42,11 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  // `|| undefined`, not the bare value: the Docker build sets this to "" when
+  // no ID is given, and `"" && <script>` would put an empty text node in
+  // <head>. That fails hydration, React re-renders the whole document on the
+  // client, and the stylesheet links are lost: the page shows unstyled.
+  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || undefined;
   return (
     <html lang="ar" dir="rtl" className={readex.variable}>
       <head>
