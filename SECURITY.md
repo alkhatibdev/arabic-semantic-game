@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report security issues privately through
-[GitHub Security Advisories](https://github.com/alkhatibdev/arabic-semantic-game/security/advisories/new)
+[GitHub Security Advisories](https://github.com/alkhatibdev/madar-game/security/advisories/new)
 rather than opening a public issue. You can expect an acknowledgement within a
 few days.
 

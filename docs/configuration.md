@@ -30,7 +30,7 @@ How it is locked down:
   to a well-known value.
 - **Postgres and Redis are not published to the host.** Only the API reaches
   them, over the compose network, and each requires its password. For a database
-  shell: `docker compose exec postgres psql -U game arabic_semantic_game`.
+  shell: `docker compose exec postgres psql -U game madar`.
 - **The game and the API listen on `127.0.0.1`** unless `BIND_ADDRESS` says
   otherwise, so a dev stack is not visible to the rest of the network.
 - **Secrets reach the containers as environment variables, never as arguments

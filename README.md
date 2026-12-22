@@ -91,8 +91,8 @@ This is a monorepo containing two independently deployable services:
 ### With Docker (recommended)
 
 ```bash
-git clone https://github.com/alkhatibdev/arabic-semantic-game.git
-cd arabic-semantic-game
+git clone https://github.com/alkhatibdev/madar-game.git
+cd madar-game
 ./scripts/init-env.sh   # creates .env with generated database and Redis passwords
 docker compose up
 ```

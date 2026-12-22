@@ -34,7 +34,7 @@ corrective action in response to behaviour they deem inappropriate, including
 editing or removing contributions, and temporary or permanent bans.
 
 Report abusive, harassing, or otherwise unacceptable behaviour by opening a
-[private security advisory](https://github.com/alkhatibdev/arabic-semantic-game/security/advisories/new),
+[private security advisory](https://github.com/alkhatibdev/madar-game/security/advisories/new),
 which is the most private channel this repository offers. All complaints will be
 reviewed and investigated promptly and fairly, and the reporter's privacy will
 be respected.

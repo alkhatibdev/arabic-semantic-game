@@ -2,7 +2,7 @@
 
 import { v4 as uuidv4 } from "uuid";
 
-const USER_ID_KEY = "arabic_semantic_game_user_id";
+const USER_ID_KEY = "madar_user_id";
 const SEEN_HELP_KEY = "madar_seen_help";
 
 export function getUserId(): string {
