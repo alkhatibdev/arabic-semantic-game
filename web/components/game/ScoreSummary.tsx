@@ -17,7 +17,7 @@ export function ScoreSummary({ view, className }: { view: GameView; className?: 
       <div className="flex items-end justify-between gap-4">
         <Headline view={view} />
         <div className="flex flex-col items-center gap-0.5 pb-1.5">
-          <span className="text-xs font-medium text-muted">المحاولات</span>
+          <span className="text-xs font-medium text-muted">التخمينات</span>
           <span className="text-[26px] leading-tight font-bold tabular-nums">{view.attempts}</span>
         </div>
       </div>

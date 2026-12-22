@@ -15,7 +15,6 @@ import { formatScore, getBand } from "@/lib/proximity";
 import { hasSeenHelp, markHelpSeen } from "@/lib/session";
 import type { GameState } from "@/types/game";
 import { GuessForm } from "./GuessForm";
-import { HintButton } from "./HintButton";
 import { MobileDrawer } from "./MobileDrawer";
 import { OrbitMap } from "./OrbitMap";
 import { ResultActions } from "./ResultActions";
@@ -54,7 +53,6 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
   const closeDialog = () => setDialog(null);
 
   const playing = view.outcome === "playing";
-  const remainingHints = Math.max(0, view.maxHints - view.hintsUsed);
 
   return (
     <div ref={rootRef} className="relative isolate flex h-dvh flex-col overflow-hidden">
@@ -83,24 +81,19 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
                 <MobileDrawer
                   className="lg:hidden"
                   hints={state.hints}
+                  maxHints={view.maxHints}
                   guessCount={view.attempts}
+                  onShowHints={() => setDialog("hints")}
                   onShowGuesses={() => setDialog("guesses")}
                   onGiveUp={() => setDialog("give-up")}
                 />
-                <div className="flex items-center gap-2.5 px-1 lg:px-0">
-                  <GuessForm
-                    className="flex-1"
-                    submitting={game.submitting}
-                    error={game.guessError}
-                    onSubmit={game.submitGuess}
-                    onEdit={game.clearGuessError}
-                  />
-                  <HintButton
-                    className="lg:hidden"
-                    remaining={remainingHints}
-                    onClick={() => setDialog("hints")}
-                  />
-                </div>
+                <GuessForm
+                  className="mx-1 lg:mx-0"
+                  submitting={game.submitting}
+                  error={game.guessError}
+                  onSubmit={game.submitGuess}
+                  onEdit={game.clearGuessError}
+                />
               </>
             ) : (
               <>

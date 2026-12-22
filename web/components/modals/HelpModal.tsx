@@ -2,10 +2,18 @@ import { ProximityLegend } from "@/components/game/ProximityLegend";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "./Modal";
 
+// The same mark as the help button in the top bar, without the ledge, since
+// this one is not a button.
+const HELP_MARK = (
+  <span className="flex size-7 items-center justify-center rounded-full border-2 border-ink bg-surface-raised text-base">
+    ؟
+  </span>
+);
+
 /** How to play. Opens by itself on a first visit, and from the "؟" button after that. */
 export function HelpModal({ onClose }: { onClose: () => void }) {
   return (
-    <Modal title="كيف تلعب" onClose={onClose}>
+    <Modal title="كيف تلعب" icon={HELP_MARK} onClose={onClose}>
       <div className="flex flex-col gap-5 text-[15px] leading-relaxed">
         <p>
           كل يوم كلمة سرية جديدة. خمّن أي كلمة عربية، وسيقيس مدار مدى قرب <strong>معناها</strong> من
@@ -13,7 +21,8 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
         </p>
         <p>
           كل تخمين يظهر كوكباً على الخريطة: كلما اقترب معناه من الكلمة، اقترب من المركز وازداد دفئاً.
-          تصل إلى المركز حين تجد الكلمة نفسها.
+          تصل إلى المركز حين تجد الكلمة نفسها. المسافة من المركز وحدها هي ما يهم، أما موضع الكوكب
+          حول الدائرة فلا معنى له.
         </p>
 
         <section className="flex flex-col gap-3 rounded-2xl bg-sky px-4 pt-3 pb-4">

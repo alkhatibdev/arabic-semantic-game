@@ -198,7 +198,7 @@ function Rings({ orbit }: { orbit: Orbit }) {
 
 function ZoneNames({ orbit, scale }: { orbit: Orbit; scale: number }) {
   return (
-    <g className="fill-muted" fontSize={11 * scale} fontWeight={500} textAnchor="middle">
+    <g className="fill-muted" fontSize={12 * scale} fontWeight={500} textAnchor="middle">
       {ZONE_LABELS.map((zone) => (
         <text
           key={zone.band}

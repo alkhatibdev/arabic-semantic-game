@@ -1,43 +1,67 @@
 import { TextButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconBulb, IconChevronUp, IconFlag } from "@/components/ui/icons";
+import { hintsLeftLabel } from "@/lib/arabic";
 import { cx } from "@/lib/cx";
 import type { WodHint } from "@/types/game";
 
 interface MobileDrawerProps {
   hints: WodHint[];
+  maxHints: number;
   guessCount: number;
+  onShowHints: () => void;
   onShowGuesses: () => void;
   onGiveUp: () => void;
   className?: string;
 }
 
 /**
- * The panel above the word field on phones: the latest hint, a way into the
- * full list of guesses, and the way out.
+ * The panel above the word field on phones: the way into hints (showing the
+ * latest one once there is one), the way into the full list of guesses, and
+ * the way out.
  */
 export function MobileDrawer({
   hints,
+  maxHints,
   guessCount,
+  onShowHints,
   onShowGuesses,
   onGiveUp,
   className,
 }: MobileDrawerProps) {
   const latestHint = hints[hints.length - 1];
+  const hintsLeft = Math.max(0, maxHints - hints.length);
 
   return (
     <Card className={cx("flex flex-col pt-2 pb-0.5", className)}>
       <span aria-hidden="true" className="mb-1 h-1 w-9 self-center rounded-full bg-handle" />
 
-      {latestHint && (
+      {(latestHint || hintsLeft > 0) && (
         <>
-          <p className="flex min-h-10 items-center gap-2 px-4 py-1.5">
+          <button
+            type="button"
+            onClick={onShowHints}
+            aria-haspopup="dialog"
+            className="mx-2 flex min-h-11 items-center gap-2 rounded-xl px-2 py-1.5 text-start transition-colors hover:bg-surface-raised"
+          >
             <IconBulb width={16} height={16} className="shrink-0 text-band-close" />
-            <span className="shrink-0 text-[13px] font-semibold text-muted">
-              تلميح {latestHint.hint_order}
-            </span>
-            <span className="text-[15px] font-semibold">{latestHint.hint_text}</span>
-          </p>
+            {latestHint ? (
+              <>
+                <span className="shrink-0 text-[13px] font-semibold text-muted">
+                  تلميح {latestHint.hint_order} من {maxHints}
+                </span>
+                <span className="flex-1 text-[15px] font-semibold">{latestHint.hint_text}</span>
+              </>
+            ) : (
+              <>
+                <span className="flex-1 text-[15px] font-semibold">اطلب تلميحاً</span>
+                <span className="shrink-0 text-[13px] font-semibold text-muted">
+                  {hintsLeftLabel(hintsLeft)}
+                </span>
+              </>
+            )}
+            <IconChevronUp width={16} height={16} className="shrink-0 text-muted" />
+          </button>
           <hr className="mx-4 border-surface-raised" />
         </>
       )}

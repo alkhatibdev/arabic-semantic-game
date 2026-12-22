@@ -9,6 +9,8 @@ import { cx } from "@/lib/cx";
 interface ModalProps {
   /** Shown at the top, and the name screen readers announce on open. */
   title: string;
+  /** A small mark after the title, such as the icon of the button that opened it. Decorative. */
+  icon?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   className?: string;
@@ -25,7 +27,7 @@ const FOCUSABLE =
  * in on open and back out on close, and Tab stays inside. Render it inside
  * <AnimatePresence> so it can animate out.
  */
-export function Modal({ title, onClose, children, className }: ModalProps) {
+export function Modal({ title, icon, onClose, children, className }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const close = useEffectEvent(onClose);
@@ -90,8 +92,9 @@ export function Modal({ title, onClose, children, className }: ModalProps) {
         )}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 ps-5 pe-3 pt-3 pb-2">
-          <h2 id={titleId} className="text-lg font-bold">
+          <h2 id={titleId} className="flex items-center gap-2 text-lg font-bold">
             {title}
+            {icon && <span aria-hidden="true">{icon}</span>}
           </h2>
           <IconButton label="إغلاق" onClick={onClose}>
             <IconClose width={18} height={18} />
