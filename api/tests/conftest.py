@@ -7,7 +7,7 @@ import os
 os.environ.setdefault("ENV_FILE", "/dev/null")
 os.environ.setdefault(
     "DATABASE_URL",
-    "postgresql+asyncpg://postgres:postgres@localhost:5432/arabic_semantic_game_test",
+    "postgresql+asyncpg://postgres:postgres@localhost:5432/madar_test",
 )
 os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
 

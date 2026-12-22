@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
     # Application
-    PROJECT_NAME: str = "Arabic Semantic Game API"
+    PROJECT_NAME: str = "Madar API"
     VERSION: str = "2.0.0"
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
