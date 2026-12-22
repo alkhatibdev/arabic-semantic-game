@@ -22,7 +22,8 @@ import httpx
 
 from app.core.config import settings
 from app.core.dates import today_utc
-from app.services.word_pool import hint_reveals_word, strip_diacritics
+from app.services.hint_file import hint_reveals_word
+from app.services.word_pool import strip_diacritics
 
 logger = logging.getLogger(__name__)
 

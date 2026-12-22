@@ -16,7 +16,6 @@ from app.services.hint_generator import (
     HintUnavailable,
     hint_problem,
 )
-from app.services.word_pool import load_pool
 
 GOOD = "تجد فيه المعرفة والقصص"
 LEAK = "يوجد هذا الشيء في المكتبة"  # same root as كتاب
@@ -85,15 +84,25 @@ def test_good_hints_are_accepted(word, hint):
     assert hint_problem(word, hint) is None
 
 
+# Hints of the kind people write. Only for words outside the pool: hints for the
+# pool's words are private, and must never appear in the repository.
+HUMAN_HINTS = [
+    ("شمس", "تشرق كل صباح"),
+    ("شمس", "مصدر الضوء والدفء في النهار"),
+    ("جسر", "يعبر عليه الناس فوق النهر"),
+    ("جسر", "يصل بين ضفتين"),
+    ("بيت", "مكان نعود إليه في المساء"),
+    ("قلم", "نكتب به على الورق"),
+    ("جبل", "أعلى من التل بكثير"),
+    ("نهر", "ماء عذب يجري نحو البحر"),
+    ("سفينة", "تحمل الركاب عبر البحار"),
+    ("مفتاح", "صغير، وبدونه يبقى الباب مقفلاً"),
+]
+
+
 def test_the_check_is_not_so_strict_that_it_rejects_human_hints():
-    """Measured against the hand-written hints: only a real shared root fails."""
-    rejected = {
-        (entry.word, hint)
-        for entry in load_pool("data/word-pool.json").entries
-        for hint in entry.hints
-        if hint_problem(entry.word, hint)
-    }
-    assert rejected <= {("كتاب", "تجده في المكتبة")}
+    rejected = [(word, hint) for word, hint in HUMAN_HINTS if hint_problem(word, hint)]
+    assert rejected == []
 
 
 # ---- Talking to the provider

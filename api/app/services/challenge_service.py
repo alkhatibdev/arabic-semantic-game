@@ -20,6 +20,7 @@ from app.core.dates import today_utc
 from app.crud.daily_word import daily_word as crud_daily_word
 from app.models.daily_word import DailyWord
 from app.schemas.word_hint import WordHintsRequest
+from app.services.hint_file import hint_loader
 from app.services.hint_service import hint_service
 from app.services.word_pool import pool_loader
 
@@ -130,7 +131,8 @@ class ChallengeService:
         daily_word = await crud_daily_word.create_daily_word(
             db=db, word=word, challenge_date=challenge_date
         )
-        hints = pool.hints_for(word)
+        # From the private hints file: hints are never published with the pool.
+        hints = hint_loader.book.hints_for(word)
         if hints:
             await hint_service.set_hints(
                 db=db, request=WordHintsRequest(word=word, hints=list(hints))

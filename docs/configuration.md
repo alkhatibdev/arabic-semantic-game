@@ -71,6 +71,7 @@ startup failed with an opaque `DATABASE_URL Field required`.)
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | **JSON array**, not a comma-separated string. |
 | `ML_MODEL_NAME` | `silma-ai/silma-embedding-matryoshka-v0.1` | Any sentence-transformers model. |
 | `WORD_POOL_FILE` | `data/word-pool.json` | The word pool. Relative paths resolve against `api/`. See [the word pool](#the-word-pool). |
+| `HINTS_FILE` | `../private/hints.json` | Hints for the pool's words, kept out of the repository and the image. Optional. Relative paths resolve against `api/`, so the default is `private/hints.json` at the repository root, which Docker Compose mounts at `/private`. See [the private hints file](hints.md#the-private-hints-file). |
 | `MAX_HINTS_PER_USER` | `3` | Hints per player per game. Served to clients in the game-state response. |
 | `HINT_LLM_ENABLED` | `false` | Write hints with an LLM when a word runs out. Needs `HINT_LLM_MODEL`. See [hints.md](hints.md). |
 | `HINT_LLM_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible API. |
@@ -129,17 +130,22 @@ played sets launch day (game #1). A pool that is missing or invalid stops
 startup, and one with fewer than 365 words logs a warning, because its words
 repeat within a year.
 
-```jsonc
+```json
 {"words": [
-  {"word": "بحر", "hints": ["واسع وأزرق", "ماؤه مالح"]},   // hints are optional
+  {"word": "بحر"},
   {"word": "جسر"}
 ]}
 ```
+
+The pool holds words only. Their hints go in the [private hints
+file](hints.md#the-private-hints-file), `HINTS_FILE`, which is never committed:
+a public hint could be searched for to find its word.
 
 ```bash
 python scripts/validate_word_pool.py                    # check the pool
 python scripts/validate_word_pool.py --fix              # sort and reformat it
 python scripts/validate_word_pool.py --check-tokenizer  # also check the model knows every word
+python scripts/validate_word_pool.py --hints FILE       # check a hints file (private/hints.json is checked when present)
 ```
 
 The rules and the draw are described in [word-pool.md](word-pool.md).

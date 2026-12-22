@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.ml_model import model_loader
 from app.core.rate_limiter import RateLimiter, rate_limit_store
+from app.services.hint_file import hint_loader
 from app.services.word_pool import pool_loader
 
 logger = logging.getLogger(__name__)
@@ -25,9 +26,11 @@ async def lifespan(app: FastAPI):
         "Starting %s v%s (%s)", settings.PROJECT_NAME, settings.VERSION, settings.ENVIRONMENT
     )
 
-    # Before the model, which is slow to load: a missing or invalid pool should
-    # stop startup at once, not when the first player opens a new date.
-    pool_loader.load()
+    # Before the model, which is slow to load: a missing or invalid pool or
+    # hints file should stop startup at once, not when the first player opens a
+    # new date.
+    pool = pool_loader.load()
+    hint_loader.load(pool.words)
 
     # Load the embedding model up front so the first request isn't the one that waits.
     model_loader.load_model()

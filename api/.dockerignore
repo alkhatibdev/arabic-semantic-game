@@ -14,3 +14,7 @@ __pycache__/
 .coverage
 htmlcov/
 tests/
+
+# Hints are private: the image is published. Their default home, private/, is
+# outside this build context anyway; this catches a copy placed inside it.
+**/hints*.json

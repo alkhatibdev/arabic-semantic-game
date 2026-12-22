@@ -16,6 +16,9 @@ body:
         (تشكيل)**, a **single token**, and concrete enough to have
         semantic neighbours. Nothing offensive, and no private individuals' names.
 
+        Please suggest words only, with no hints. Hints are kept private:
+        anyone could search for a hint posted here and find its word.
+
         Every suggestion is reviewed before it can appear. Nothing is
         auto-approved.
 
@@ -53,4 +56,6 @@ body:
         - label: None of these is offensive, a slur, or a private individual's name
           required: true
         - label: I am not revealing a current or upcoming answer
+          required: true
+        - label: I have not included hints for any of these words
           required: true

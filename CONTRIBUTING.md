@@ -94,9 +94,11 @@ A good target word is:
 Words are added with a **pull request** to
 [`api/data/word-pool.json`](api/data/word-pool.json):
 
-1. Add one line per word, anywhere in the list. Hints are optional:
-   `{"word": "جسر", "hints": ["يُعبر عليه النهر"]}`. No hint may contain
-   the word itself.
+1. Add one line per word, anywhere in the list: `{"word": "جسر"}`. Words
+   only, with no hints. A hint published next to its word lets anyone search
+   for it and find the day's answer, so hints are kept in a private file
+   (see [docs/hints.md](docs/hints.md)). Please do not suggest hints in an
+   issue or PR either.
 2. Run `python scripts/validate_word_pool.py --fix` from `api/`. It puts the
    file in sorted, canonical form and reports anything invalid, تشكيل
    included. It cannot tell a plural from a singular, so check that yourself.
@@ -113,7 +115,8 @@ are added by PR from there. There is no in-app suggestion form.
 Every word is reviewed by a maintainer before it reaches the pool. Nothing is
 auto-approved: a bad word spoils the day for every player at once.
 
-**Do not open an issue or PR that reveals a current or upcoming answer.**
+**Do not open an issue or PR that reveals a current or upcoming answer, or
+that contains hints for words in the pool.**
 
 ## Pull requests
 

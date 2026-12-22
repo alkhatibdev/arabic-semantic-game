@@ -5,6 +5,10 @@ The pool is a tracked file, api/data/word-pool.json. Nothing in it is tied to a
 date: a date's word is drawn the first time anyone opens that date (see
 challenge_service), so publishing the pool reveals no answers.
 
+It holds words only. Hints never go in it: published next to its word, a hint
+lets anyone search the repository and find the day's answer. They live in a
+private file instead; see hint_file.
+
 The file is kept in one canonical form, one entry per line and sorted by word,
 so that pull requests adding words touch different lines and rarely conflict.
 scripts/validate_word_pool.py checks that form, and rewrites it with --fix.
@@ -40,7 +44,7 @@ _ARABIC_WORD_RE = re.compile(r"^[ء-غف-ي]+$")
 _DIACRITICS_RE = re.compile(r"[ـً-ٰٟ]")
 _LATIN_RE = re.compile(r"[a-zA-Z]")
 
-_ENTRY_KEYS = {"word", "hints"}
+_ENTRY_KEYS = {"word"}
 
 
 class PoolError(ValueError):
@@ -49,35 +53,14 @@ class PoolError(ValueError):
 
 @dataclass(frozen=True)
 class PoolEntry:
-    """One word, and the hints that ship with it."""
+    """One word in the pool."""
 
     word: str
-    hints: tuple[str, ...] = ()
 
 
 def strip_diacritics(text: str) -> str:
     """Remove tatweel and diacritics, for comparing words by their letters."""
     return _DIACRITICS_RE.sub("", text)
-
-
-def hint_reveals_word(word: str, hint: str) -> bool:
-    """
-    Whether a hint spells out the answer, ignoring diacritics.
-
-    Compared token by token. A word of three or more letters is caught anywhere
-    inside a token, so الكتاب and كتابه both reveal كتاب. A two-letter word only
-    counts on its own or after ال: يد sits inside plenty of unrelated words, جديد
-    among them.
-    """
-    word = strip_diacritics(word)
-    if not word:
-        return False
-    for token in re.findall(r"[ء-يٰ]+", strip_diacritics(hint)):
-        if len(word) >= 3 and word in token:
-            return True
-        if token in (word, "ال" + word):
-            return True
-    return False
 
 
 def entry_errors(entry: PoolEntry) -> list[str]:
@@ -96,17 +79,6 @@ def entry_errors(entry: PoolEntry) -> list[str]:
 
     if not MIN_WORD_LENGTH <= len(word) <= MAX_WORD_LENGTH:
         errors.append(f"must be {MIN_WORD_LENGTH} to {MAX_WORD_LENGTH} letters long")
-
-    for hint, count in Counter(entry.hints).items():
-        if not hint.strip():
-            errors.append("has an empty hint")
-        elif hint != hint.strip():
-            errors.append(f"hint {hint!r} has leading or trailing spaces")
-        if count > 1:
-            errors.append(f"hint {hint!r} appears more than once")
-        # A hint that spells out the answer ruins the day for every player.
-        if hint_reveals_word(word, hint):
-            errors.append(f"hint {hint!r} contains the word itself")
 
     return errors
 
@@ -131,6 +103,12 @@ def parse_pool(raw: object) -> list[PoolEntry]:
             raise PoolError(f'{where}: must be a string or an object with a "word" string')
 
         unknown = set(item) - _ENTRY_KEYS
+        if "hints" in unknown:
+            raise PoolError(
+                f"{where} ({item['word']}): hints do not go in the public pool, where anyone "
+                "could search for a hint and find its word. Put them in the private hints "
+                "file instead: see docs/hints.md"
+            )
         if "date" in unknown:
             raise PoolError(
                 f"{where} ({item['word']}): words are no longer pinned to dates; "
@@ -139,10 +117,7 @@ def parse_pool(raw: object) -> list[PoolEntry]:
         if unknown:
             raise PoolError(f"{where} ({item['word']}): unknown key(s) {sorted(unknown)}")
 
-        hints = item.get("hints", [])
-        if not isinstance(hints, list) or not all(isinstance(h, str) for h in hints):
-            raise PoolError(f'{where} ({item["word"]}): "hints" must be an array of strings')
-        entries.append(PoolEntry(word=item["word"], hints=tuple(hints)))
+        entries.append(PoolEntry(word=item["word"]))
 
     return entries
 
@@ -173,10 +148,7 @@ def format_pool(entries: Iterable[PoolEntry], comment: str | None = None) -> str
     """
     lines = []
     for entry in sorted(entries, key=lambda e: e.word):
-        obj: dict = {"word": entry.word}
-        if entry.hints:
-            obj["hints"] = list(entry.hints)
-        lines.append("    " + json.dumps(obj, ensure_ascii=False))
+        lines.append("    " + json.dumps({"word": entry.word}, ensure_ascii=False))
 
     head = "{\n"
     if comment is not None:
@@ -195,20 +167,14 @@ class WordPool:
     def words(self) -> tuple[str, ...]:
         return tuple(entry.word for entry in self.entries)
 
-    def hints_for(self, word: str) -> tuple[str, ...]:
-        for entry in self.entries:
-            if entry.word == word:
-                return entry.hints
-        return ()
-
     def __len__(self) -> int:
         return len(self.entries)
 
 
 def resolve_path(path: str | Path) -> Path:
-    """Resolve a relative pool path against the api/ directory, not the cwd."""
+    """Resolve a relative data path against the api/ directory, not the cwd."""
     path = Path(path)
-    return path if path.is_absolute() else API_ROOT / path
+    return path if path.is_absolute() else (API_ROOT / path).resolve()
 
 
 def load_pool(path: str | Path) -> WordPool:

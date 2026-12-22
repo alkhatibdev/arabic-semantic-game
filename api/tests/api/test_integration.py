@@ -83,6 +83,25 @@ def seeded_db(fake_model_module):
     engine.dispose()
 
 
+@pytest.fixture(scope="module", autouse=True)
+def private_hints():
+    """
+    Three hints for every word in the pool, in place of the private hints file.
+
+    Installed before anything is drawn, since a word's hints are copied when it
+    is drawn, and so that a maintainer's own private/hints.json never decides
+    whether these tests pass.
+    """
+    from app.services.hint_file import HintBook, hint_loader
+    from app.services.word_pool import pool_loader
+
+    hints = ("تلميح أول", "تلميح ثان", "تلميح ثالث")
+    previous = hint_loader._book
+    hint_loader._book = HintBook({word: hints for word in pool_loader.pool.words})
+    yield hint_loader._book
+    hint_loader._book = previous
+
+
 @pytest.fixture(autouse=True)
 async def _fresh_pool():
     """
@@ -203,7 +222,7 @@ async def test_oversized_guess_is_rejected(client, player):
     assert ok.status_code == 200
 
 
-async def test_hint_allowance_is_enforced(client, player):
+async def test_hint_allowance_is_enforced(client, player, private_hints):
     for _ in range(3):
         r = await client.post(f"/api/v1/game/{TODAY}/hints/{player}")
         assert r.status_code == 200
@@ -214,11 +233,9 @@ async def test_hint_allowance_is_enforced(client, player):
     revealed = await client.get(f"/api/v1/game/{TODAY}/hints/{player}")
     assert len(revealed.json()) == 3
 
-    # The hints are the ones that ship with today's word in the pool.
-    from app.services.word_pool import pool_loader
-
-    shipped = pool_loader.pool.hints_for(drawn_words()[TODAY])
-    assert {h["hint_text"] for h in revealed.json()} == set(shipped)
+    # The hints are the ones the private hints file holds for today's word.
+    expected = private_hints.hints_for(drawn_words()[TODAY])
+    assert {h["hint_text"] for h in revealed.json()} == set(expected)
 
 
 async def test_hints_are_per_player(client, player):
@@ -402,7 +419,7 @@ async def test_a_crowd_asking_at_once_costs_one_call_and_blocks_nobody(client, p
     assert llm.calls == 1
 
 
-@pytest.mark.parametrize("day", [LAUNCH, TODAY], ids=["generated", "from-the-pool"])
+@pytest.mark.parametrize("day", [LAUNCH, TODAY], ids=["generated", "from-the-hints-file"])
 async def test_a_double_click_uses_one_hint(client, player, llm, day):
     """A brand-new player, too: both requests also try to create the user."""
     responses = await asyncio.gather(

@@ -2,7 +2,9 @@
 
 Every daily word is drawn from one public file,
 [`api/data/word-pool.json`](../api/data/word-pool.json). Anyone can add words
-to it with a pull request.
+to it with a pull request. It holds words only: hints are kept in a [private
+file](hints.md#the-private-hints-file), because a public hint can be searched
+for and leads straight to its word.
 
 The file is safe to publish because no word is tied to a date ahead of time. A
 date's word is drawn **the first time anyone opens that date**, and until then
@@ -73,8 +75,8 @@ already shared.
 {
   "_comment": "...",
   "words": [
-    {"word": "باب", "hints": ["يُفتح ويُغلق", "مدخل للبيت", "له مفتاح ومقبض"]},
-    {"word": "بحر", "hints": ["واسع وأزرق", "ماؤه مالح"]},
+    {"word": "باب"},
+    {"word": "بحر"},
     {"word": "جسر"}
   ]
 }
@@ -87,9 +89,10 @@ already shared.
   apart from a few letters such as the hamza forms and teh marbuta.
 - **Nobody sorts by hand.** `python scripts/validate_word_pool.py --fix`
   rewrites the file in canonical form.
-- **Hints are optional.** When a word is drawn, its hints are copied into the
-  `word_hints` table. Words without hints are what [on-demand hint
-  generation](hints.md) is for.
+- **No hints.** A `hints` key is rejected. Hints come from the [private hints
+  file](hints.md#the-private-hints-file), and are copied into the `word_hints`
+  table when a word is drawn. Words without hints are what [on-demand hint
+  generation](hints.md#writing-hints-on-demand) is for.
 - `WORD_POOL_FILE` points the API at a different file. A relative path is
   resolved against `api/`.
 
@@ -103,7 +106,6 @@ on every pull request, and by `scripts/validate_word_pool.py`:
 - No diacritics (تشكيل) or tatweel
 - 2 to 15 letters
 - Not already in the pool
-- No hint contains the word itself, compared with diacritics removed
 - Known to the embedding model's tokenizer. This check needs a download, so
   it runs in its own CI workflow (`word-pool.yml`), only when the pool changes.
 

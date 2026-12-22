@@ -63,6 +63,14 @@ class Settings(BaseSettings):
     # Hints
     MAX_HINTS_PER_USER: int = 3
 
+    # Hints for the words in the pool, written by people. Kept out of the
+    # repository and the Docker image: a hint published next to its word lets
+    # anyone search for it and find the answer. A relative path is resolved
+    # against the api/ directory, so the default is private/hints.json at the
+    # root of the repository (mounted at /private under Docker Compose). The
+    # file is optional. See docs/hints.md.
+    HINTS_FILE: str = "../private/hints.json"
+
     # Writing hints on demand with an LLM, for words that have none left. Off by
     # default, so a clone needs no key. Works with any OpenAI-compatible API.
     # See docs/hints.md.

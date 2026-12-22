@@ -69,6 +69,9 @@ services:
     volumes:
       # Persist the downloaded embedding model across restarts (~500MB).
       - hf_cache:/home/app/.cache/huggingface
+      # Hints for the pool's words (private/hints.json), kept out of the
+      # repository and the published image. See private/README.md.
+      - ./private:/private:ro
     command: >
       sh -c "alembic upgrade head &&
              uvicorn app.main:app --host 0.0.0.0 --port 8000"

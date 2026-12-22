@@ -199,7 +199,7 @@ Every daily word comes from one public file, [`api/data/word-pool.json`](api/dat
 
 No word is tied to a date ahead of time. A date's word is drawn from the pool the first time anyone opens that date, and every later player gets the same one. Until then it does not exist anywhere, so publishing the pool reveals no answers, and anyone can add words with a pull request.
 
-No word repeats until the whole pool has been used. The pool currently holds a small set of starter words with hints, so it needs contributors.
+No word repeats until the whole pool has been used. The pool currently holds a small set of starter words, so it needs contributors. Hints are kept out of the repository, because a public hint could be searched for to find its word ([how hints work](docs/hints.md)).
 
 How it works: [docs/word-pool.md](docs/word-pool.md).
 
@@ -228,7 +228,7 @@ Contributions are welcome! This project is an opportunity to explore Arabic NLP 
 Some particularly useful contributions include:
 
 - **Words:** Adding suitable Arabic words to the [word pool](docs/word-pool.md) with a pull request.
-- **Hints:** Writing clear, indirect hints that help players discover the target.
+- **Hint generation:** Improving the [prompt and checks](docs/hints.md) that keep generated hints helpful without giving the word away.
 - **Testing:** Improving backend and frontend test coverage.
 - **Documentation:** Improving technical documentation and Arabic-language explanations.
 - **Screenshots and feedback:** Reporting usability issues and suggesting improvements.

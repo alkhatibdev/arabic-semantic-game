@@ -2,8 +2,10 @@
 Check the word pool, and optionally put it in canonical form.
 
 Every entry must be one Arabic word: letters only, no diacritics (تشكيل), no
-spaces, 2 to 15 letters long, and not already in the pool. Hints are optional,
-and none may contain the word it hints at.
+spaces, 2 to 15 letters long, and not already in the pool. The pool holds no
+hints: those live in the private hints file, which this also checks when it is
+on this machine (private/hints.json, or --hints). No hint may contain the word
+it hints at, and hints for words missing from the pool are pointed out.
 
 Words must also be singular, but no script can check that: broken plurals
 such as كتب look like any other word, and singular nouns such as نبات or سكين
@@ -15,6 +17,7 @@ Usage:
     python scripts/validate_word_pool.py
     python scripts/validate_word_pool.py --fix
     python scripts/validate_word_pool.py --check-tokenizer   # downloads the tokenizer
+    python scripts/validate_word_pool.py --hints path/to/hints.json
 """
 
 import argparse
@@ -25,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from app.services.hint_file import HintFileError, load_hints  # noqa: E402
 from app.services.word_pool import (  # noqa: E402
     PoolEntry,
     PoolError,
@@ -35,6 +39,8 @@ from app.services.word_pool import (  # noqa: E402
 )
 
 DEFAULT_FILE = "data/word-pool.json"
+# HINTS_FILE's default, in app/core/config.py.
+DEFAULT_HINTS_FILE = "../private/hints.json"
 
 
 def unknown_to_tokenizer(words: list[str], model_name: str) -> list[str]:
@@ -77,6 +83,11 @@ def main() -> int:
         help="also reject words the embedding model's tokenizer does not know",
     )
     parser.add_argument("--model", help="tokenizer to check against (default: ML_MODEL_NAME)")
+    parser.add_argument(
+        "--hints",
+        help=f"private hints file to check against the pool (default: {DEFAULT_HINTS_FILE}, "
+        "when it exists)",
+    )
     args = parser.parse_args()
 
     path = resolve_path(args.file)
@@ -115,6 +126,36 @@ def main() -> int:
         return 1
 
     print(f"{path}: {len(entries)} word(s), all valid")
+
+    if args.hints:
+        return check_hints(args.hints, [e.word for e in entries])
+    # Contributors do not have the private file, so the default one is checked
+    # only when it is here, and only against the real pool.
+    if args.file == DEFAULT_FILE and resolve_path(DEFAULT_HINTS_FILE).exists():
+        return check_hints(DEFAULT_HINTS_FILE, [e.word for e in entries])
+    return 0
+
+
+def check_hints(hints_file: str, pool_words: list[str]) -> int:
+    """Check a private hints file against the pool's words."""
+    path = resolve_path(hints_file)
+    try:
+        book = load_hints(path)
+    except FileNotFoundError:
+        print(f"{path}: not found", file=sys.stderr)
+        return 1
+    except HintFileError as e:
+        print(e, file=sys.stderr)
+        return 1
+
+    covered = len(set(pool_words) & set(book.hints))
+    print(f"{path}: hints for {covered} of {len(pool_words)} pool word(s), all valid")
+    unused = book.words_not_in(pool_words)
+    if unused:
+        print(
+            f"  not in the pool, so never used (check the spelling): {', '.join(unused)}",
+            file=sys.stderr,
+        )
     return 0
 
 

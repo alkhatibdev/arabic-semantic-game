@@ -32,6 +32,12 @@ htmlcov/
 api/data/*.json
 !api/data/word-pool.json
 
+# ---- Private game data
+# Hints for the pool's words. Published, a hint would let anyone search for it
+# and find the day's answer. See private/README.md.
+private/*
+!private/README.md
+
 # ---- Node / web
 node_modules/
 .next/

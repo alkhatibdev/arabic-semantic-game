@@ -48,3 +48,8 @@ drawn the first time anyone opens that date, and future dates cannot be opened.
 So nobody can know tomorrow's word in advance, maintainers included. Once a
 date has been played, its answer is only revealed to a player who has won or
 given up. See [docs/word-pool.md](docs/word-pool.md).
+
+Hints are not public. The pool holds words only, and the hints people write are
+kept in a private file that is never committed or built into an image, so a
+hint revealed in the game cannot be searched for in the repository to find its
+word. See [docs/hints.md](docs/hints.md#the-private-hints-file).

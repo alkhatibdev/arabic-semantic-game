@@ -41,7 +41,8 @@ app/
 └── core/               settings, logging, model loader, rate limiter
 alembic/versions/       migrations
 scripts/                validate_word_pool.py
-data/word-pool.json     the public word pool (see docs/word-pool.md)
+data/word-pool.json     the public word pool, words only (see docs/word-pool.md)
+../private/hints.json   hints for those words, never committed (see docs/hints.md)
 ```
 
 ## Reference

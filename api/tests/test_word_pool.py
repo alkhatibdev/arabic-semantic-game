@@ -15,7 +15,6 @@ from app.services.word_pool import (
     PoolError,
     entry_errors,
     format_pool,
-    hint_reveals_word,
     load_pool,
     parse_pool,
     validate_pool,
@@ -48,10 +47,8 @@ def test_shipped_pool_is_valid_and_canonical():
     )
 
 
-def test_shipped_pool_loads_with_hints():
-    pool = load_pool(SHIPPED_POOL)
-    assert len(pool) >= 10
-    assert pool.hints_for("كتاب")
+def test_shipped_pool_loads():
+    assert len(load_pool(SHIPPED_POOL)) >= 10
 
 
 # ---- Entry rules
@@ -84,34 +81,6 @@ def test_invalid_words(word, reason):
     assert any(reason in e for e in errors), errors
 
 
-def test_hint_that_contains_the_word_is_rejected():
-    errors = entry_errors(PoolEntry("كتاب", hints=("تجده على رفّ الكتاب",)))
-    assert any("contains the word itself" in e for e in errors)
-
-
-def test_empty_duplicate_and_padded_hints_are_rejected():
-    errors = entry_errors(PoolEntry("بحر", hints=("واسع", "واسع", " ", " مالح")))
-    assert any("more than once" in e for e in errors)
-    assert any("empty hint" in e for e in errors)
-    assert any("leading or trailing" in e for e in errors)
-
-
-@pytest.mark.parametrize(
-    ("word", "hint", "reveals"),
-    [
-        ("كتاب", "تجده في الكتاب", True),
-        ("كتاب", "كتابه على الطاولة", True),
-        ("كتاب", "كِتَاب قديم", True),  # diacritics in the hint do not hide it
-        ("كتاب", "تجده في المكتبة", False),
-        ("يد", "جهاز جديد", False),  # a two-letter word inside another word
-        ("يد", "رفع اليد", True),
-        ("يد", "يد واحدة", True),
-    ],
-)
-def test_hint_reveals_word(word, hint, reveals):
-    assert hint_reveals_word(word, hint) is reveals
-
-
 def test_duplicate_words_are_rejected():
     problems = validate_pool([PoolEntry("بحر"), PoolEntry("قمر"), PoolEntry("بحر")])
     assert any("appears 2 times" in p for p in problems)
@@ -125,8 +94,14 @@ def test_empty_pool_is_rejected():
 
 
 def test_strings_and_objects_are_both_accepted():
-    entries = parse_pool({"words": ["قمر", {"word": "بحر", "hints": ["مالح"]}]})
-    assert entries == [PoolEntry("قمر"), PoolEntry("بحر", hints=("مالح",))]
+    entries = parse_pool({"words": ["قمر", {"word": "بحر"}]})
+    assert entries == [PoolEntry("قمر"), PoolEntry("بحر")]
+
+
+def test_hints_in_the_public_pool_are_rejected_with_an_explanation():
+    """A hint next to its word lets anyone search for it and find the answer."""
+    with pytest.raises(PoolError, match="private hints file"):
+        parse_pool({"words": [{"word": "بحر", "hints": ["مالح"]}]})
 
 
 @pytest.mark.parametrize(
@@ -173,18 +148,19 @@ def test_load_pool_invalid_json(tmp_path):
 
 
 def test_format_pool_sorts_one_entry_per_line():
-    text = format_pool([PoolEntry("قمر"), PoolEntry("بحر", hints=("مالح",))], comment="c")
-    assert text == (
-        "{\n"
-        '  "_comment": "c",\n'
-        '  "words": [\n'
-        '    {"word": "بحر", "hints": ["مالح"]},\n'
-        '    {"word": "قمر"}\n'
-        "  ]\n"
-        "}\n"
-    )
+    text = format_pool([PoolEntry("قمر"), PoolEntry("بحر")], comment="c")
+    assert text.split("\n") == [
+        "{",
+        '  "_comment": "c",',
+        '  "words": [',
+        '    {"word": "بحر"},',
+        '    {"word": "قمر"}',
+        "  ]",
+        "}",
+        "",  # ends with a newline
+    ]
     # Canonical text parses back to the same entries.
-    assert parse_pool(json.loads(text)) == [PoolEntry("بحر", hints=("مالح",)), PoolEntry("قمر")]
+    assert parse_pool(json.loads(text)) == [PoolEntry("بحر"), PoolEntry("قمر")]
 
 
 def run_validator(*args):
@@ -196,8 +172,11 @@ def run_validator(*args):
     )
 
 
-def test_validator_passes_the_shipped_pool():
-    result = run_validator()
+def test_validator_passes_the_shipped_pool(tmp_path):
+    # Pointed at an empty hints file, so a maintainer's own private file does
+    # not decide whether this passes.
+    hints = write(tmp_path, {"hints": {}})
+    result = run_validator("--hints", str(hints))
     assert result.returncode == 0, result.stderr
 
 

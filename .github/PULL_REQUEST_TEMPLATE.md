@@ -10,7 +10,7 @@
 
 - [ ] Lint and typecheck pass (`ruff check .` / `npm run lint && npm run typecheck`)
 - [ ] Tests pass (`pytest` / `npm run build`)
-- [ ] No real `.env`, credentials, or answer words included
+- [ ] No real `.env`, credentials, answer words, or hints for the pool's words included
 - [ ] API change? Updated `docs/api.md`
 - [ ] Schema change? Added a migration, and `alembic heads` still shows one head
 - [ ] Player-visible behaviour change? Described above
