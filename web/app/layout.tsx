@@ -1,91 +1,51 @@
 import type { Metadata, Viewport } from "next";
-import { Tajawal } from "next/font/google";
+import { Readex_Pro } from "next/font/google";
+import { Providers } from "@/components/Providers";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import "./globals.css";
-import ThemeProvider from "@/components/ThemeProvider";
-import ToastProvider from "@/components/ToastProvider";
-import Header from "@/components/Header";
 
 // Self-hosted at build time: no third-party request, no font-swap flash.
-// Only the weights actually used are requested.
-const tajawal = Tajawal({
-  subsets: ["arabic"],
-  weight: ["400", "500", "700", "800"],
+// A variable font, so every weight comes from one file.
+const readex = Readex_Pro({
+  subsets: ["arabic", "latin"],
   display: "swap",
-  variable: "--font-tajawal",
+  variable: "--font-readex",
 });
 
-const SITE_NAME = "تحدي التشابه والتقارب";
-const DESCRIPTION =
-  "خمن الكلمة السرّية من خلال التشابه الدلالي بين الكلمات! كل محاولة تقرّبك من المعنى.";
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const title = `${SITE_NAME}: ${SITE_TAGLINE}`;
 
+// The icons, the manifest and the sharing image are files in this folder
+// (icon.svg, apple-icon.png, manifest.ts, opengraph-image.png), which Next.js
+// links up by itself.
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: `${SITE_NAME} | ألعاب تفكير وتحدي`,
-    template: `%s | ${SITE_NAME}`,
-  },
-  description: DESCRIPTION,
+  metadataBase: new URL(SITE_URL),
+  title: { default: title, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
-    ],
-    apple: [{ url: "/icon-192.png", sizes: "192x192" }],
-  },
   openGraph: {
     type: "website",
     locale: "ar_AR",
     siteName: SITE_NAME,
-    title: `${SITE_NAME} | ألعاب تفكير وتحدي`,
-    description: DESCRIPTION,
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: SITE_NAME }],
+    title,
+    description: SITE_DESCRIPTION,
   },
-  twitter: {
-    card: "summary_large_image",
-    title: `${SITE_NAME} | ألعاب تفكير وتحدي`,
-    description: DESCRIPTION,
-    images: ["/og-image.png"],
-  },
+  twitter: { card: "summary_large_image", title, description: SITE_DESCRIPTION },
   robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
-  ],
+  viewportFit: "cover",
+  colorScheme: "dark",
+  themeColor: "#060b20",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   return (
-    <html lang="ar" dir="rtl" className={tajawal.variable} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className={readex.variable}>
       <head>
-        {/* Applies the stored theme before first paint to avoid a flash. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  const theme = localStorage.getItem('theme') ||
-                    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-                  if (theme === 'dark') {
-                    document.documentElement.classList.add('dark');
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
         {gaId && (
           <>
             <script
@@ -105,13 +65,8 @@ export default function RootLayout({
           </>
         )}
       </head>
-      <body className="antialiased">
-        <ThemeProvider>
-          <ToastProvider>
-            <Header />
-            <main>{children}</main>
-          </ToastProvider>
-        </ThemeProvider>
+      <body>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

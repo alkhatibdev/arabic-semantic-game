@@ -1,7 +1,7 @@
 # web: Next.js frontend
 
-The playable game: RTL Arabic, light and dark, no state library. See the
-[root README](../README.md) for the full project.
+The playable game: RTL Arabic, a dark orbit-map interface, no state library.
+See the [root README](../README.md) for the full project.
 
 ## Run it
 
@@ -19,31 +19,47 @@ The backend must be running. See [`../api`](../api/README.md).
 npm run lint
 npm run typecheck
 npm run format
+npm test
 npm run build
 ```
 
 ## Layout
 
 ```
-app/                    App Router pages, layout, global CSS
+app/                    App Router pages, layout, icons, global CSS and tokens
 ├── page.tsx            today's game
 └── game/[date]/        archive game by date
-components/             GameBoard owns game state; modals share Modal.tsx
-lib/
+components/
+├── game/               the game screen: map, meter, guesses, hints, results
+├── modals/             help, hints, guesses, give up; all built on Modal.tsx
+└── ui/                 buttons, cards, logo, icons, toasts
+hooks/                  useGame (a game's state and API calls), layout, clock
+lib/                    plain logic, no React; each file's tests sit beside it
 ├── api.ts              the only place that talks to the backend
-├── session.ts          anonymous UUID in localStorage
-├── theme.ts            theme context
-└── utils.ts            scoring colours, UTC date helpers, share text
+├── game.ts             outcome, sorting and summary of a game
+├── proximity.ts        score bands and the proximity scale
+├── orbit.ts            map geometry: rings, planet positions, label placement
+├── share.ts            share text
+├── session.ts          anonymous player ID and first-visit flag
+└── utils.ts            UTC date helpers
+test/                   builders shared by the tests
 types/                  API response shapes
-public/                 favicon, OG image, manifest
 ```
 
 ## Notes
 
+- **Logic lives in `lib/` and `hooks/`.** Components render and wire up
+  events. Anything worth testing belongs in `lib/` as a plain function, next to
+  its `*.test.ts`.
+- **Design tokens are in `app/globals.css`**: the sky, surfaces, ink, paper,
+  lapis and gold, the five proximity bands, and the ledge shadow. Tailwind v4 is
+  configured from CSS; there is no `tailwind.config.ts`.
+- **The proximity scale has one source.** `lib/proximity.ts` defines the bands
+  and the scale, and `components/game/bandStyles.ts` maps each band to its
+  classes. The map, meter, chips and legend all read from these two files, so a
+  change there reaches every one of them.
 - **Dates are UTC.** Use `getTodayDateUTC()` and `shiftDateUTC()` from
   `lib/utils.ts`; a local-time round-trip shifts the challenge by a day for
   players west of UTC.
-- **Tailwind v4 is configured from CSS**, in `app/globals.css`. There is no
-  `tailwind.config.ts`.
 - `NEXT_PUBLIC_*` values are inlined at build time. Changing one means
   rebuilding, not restarting.

@@ -82,11 +82,17 @@ not pay for it.
 
 ## Frontend state
 
-There is no state library. `GameBoard` owns the game state in `useState` and
-passes it down; two React contexts carry cross-cutting concerns (`ThemeContext`,
-`ToastContext`). All API calls go through the single `fetchApi` wrapper in
+There is no state library. The `useGame` hook (`web/hooks/useGame.ts`) owns a
+game's state and its API calls; `GameBoard` calls it and passes the result down
+to the screen. The rules the screen shows (outcome, sorting, the proximity
+scale, the map's geometry) are plain functions in `web/lib`, unit-tested
+without React. One React context carries a cross-cutting concern
+(`ToastContext`). All API calls go through the single `fetchApi` wrapper in
 `web/lib/api.ts`, which converts non-2xx responses into a typed `ApiError`
-carrying the HTTP status. The UI branches on `err.status` for 403 and 404.
+carrying the HTTP status, and `web/lib/errors.ts` turns that status into what
+the player reads: a date with no challenge (404 or 400) offers no retry, and a
+hint request explains which case it hit: all hints used (403), none for this
+challenge (404), or none ready yet (503).
 
 Dates are UTC everywhere. `getTodayDateUTC()` and `shiftDateUTC()` in
 `web/lib/utils.ts` deliberately avoid local-time round-trips, which would move

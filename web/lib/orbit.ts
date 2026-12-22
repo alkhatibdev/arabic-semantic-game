@@ -1,0 +1,308 @@
+/**
+ * Geometry of the orbit map.
+ *
+ * The secret word sits at the centre. A guess's distance from it comes from
+ * its score: the closer the meaning, the smaller its orbit. The angle carries
+ * no meaning. Guesses are spread around the circle with the golden angle, in
+ * the order they were made, so a new guess never moves an old one.
+ *
+ * Everything here is arithmetic in CSS pixels, so components/game/OrbitMap.tsx
+ * only has to draw the result.
+ */
+import { BANDS, SCALE_START, formatScore, getBand, scalePosition, type BandId } from "./proximity";
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface Orbit {
+  cx: number;
+  cy: number;
+  /** Radius of the outer ring, where a guess scoring EDGE_SCORE or less sits. */
+  radius: number;
+}
+
+/** A guess scoring this or lower sits on the outer ring: the far end of the scale. */
+export const EDGE_SCORE = SCALE_START;
+
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+/** Distance from the centre, as a fraction of the outer ring: 0 at the centre, 1 at the edge. */
+export function orbitFraction(score: number): number {
+  return 1 - scalePosition(score);
+}
+
+/** Angle, in radians, of the guess made at `index` (0 for the first guess). */
+export function orbitAngle(index: number, seed: number): number {
+  return seed + index * GOLDEN_ANGLE;
+}
+
+/** A stable rotation per challenge date, so each day's map is laid out differently. */
+export function seedFromDate(date: string): number {
+  let hash = 7;
+  for (let i = 0; i < date.length; i++) hash = (hash * 31 + date.charCodeAt(i)) % 3600;
+  return (hash / 3600) * 2 * Math.PI;
+}
+
+/** One ring at each boundary between bands, from the centre outwards. */
+export const BAND_RINGS: { band: BandId; fraction: number }[] = BANDS.filter(
+  (band) => band.min > EDGE_SCORE && band.min < 100
+)
+  .map((band) => ({ band: band.id, fraction: orbitFraction(band.min) }))
+  .sort((a, b) => a.fraction - b.fraction);
+
+/**
+ * Where each band's name is written: midway across its ring. The two
+ * innermost bands are left unnamed, because the centre marker covers them.
+ */
+export const ZONE_LABELS: { band: BandId; label: string; fraction: number }[] = BANDS.slice(2).map(
+  (band, i) => ({
+    band: band.id,
+    label: band.label,
+    fraction: (orbitFraction(BANDS[i + 1].min) + orbitFraction(band.min)) / 2,
+  })
+);
+
+/** Centres the map in the stage, keeping `padding` clear around the outer ring. */
+export function fitOrbit(stage: Rect, padding: number, maxRadius = Infinity): Orbit {
+  return {
+    cx: stage.x + stage.width / 2,
+    cy: stage.y + stage.height / 2,
+    radius: Math.max(0, Math.min(maxRadius, Math.min(stage.width, stage.height) / 2 - padding)),
+  };
+}
+
+export interface PlanetInput {
+  id: number;
+  word: string;
+  score: number;
+}
+
+/**
+ * Which way a label extends from its planet. The corner sides sit above or
+ * below the planet and run left or right from it, with the planet under the
+ * label's rounded end: they are the fallback when no plain side has room.
+ */
+export type LabelSide =
+  | "right"
+  | "left"
+  | "above"
+  | "below"
+  | "above-left"
+  | "above-right"
+  | "below-left"
+  | "below-right";
+
+/** Where a planet's name goes: the label hangs from (x, y) on its `side`. */
+export interface LabelPlacement {
+  side: LabelSide;
+  x: number;
+  y: number;
+}
+
+/**
+ * The point of a label that sits on its anchor, per side, as fractions of the
+ * label's width and height: { x: 1, y: 0.5 } is the middle of its right edge.
+ * The layout measures labels with it and OrbitMap draws them with it.
+ */
+export const LABEL_ORIGIN: Record<LabelSide, { x: number; y: number }> = {
+  right: { x: 0, y: 0.5 },
+  left: { x: 1, y: 0.5 },
+  above: { x: 0.5, y: 1 },
+  below: { x: 0.5, y: 0 },
+  "above-left": { x: 1, y: 1 },
+  "above-right": { x: 0, y: 1 },
+  "below-left": { x: 1, y: 0 },
+  "below-right": { x: 0, y: 0 },
+};
+
+/** The box a label of this size covers when it hangs from `placement`. */
+export function labelBox(placement: LabelPlacement, width: number, height: number): Rect {
+  const origin = LABEL_ORIGIN[placement.side];
+  return {
+    x: placement.x - origin.x * width,
+    y: placement.y - origin.y * height,
+    width,
+    height,
+  };
+}
+
+export interface Planet extends PlanetInput {
+  band: BandId;
+  x: number;
+  y: number;
+  dotRadius: number;
+  /** "قراءة · 71.8": the word and its score, as the label shows them. */
+  text: string;
+  /** Null when there was no free space for a label; the planet shows as a dot. */
+  label: LabelPlacement | null;
+}
+
+export interface LayoutOptions {
+  /** Rotation for this challenge; see seedFromDate. */
+  seed: number;
+  /** Labels must stay inside this area (the free part of the screen). */
+  bounds: Rect;
+  /** 1 on phones; larger on wide screens. Multiplies dots and labels. */
+  scale: number;
+  /** Most labels to draw. Planets beyond this show as dots only. */
+  maxLabels: number;
+  /** This planet is labelled first and drawn with a halo: the latest guess. */
+  highlightId?: number;
+  /** Half the width and height of the marker at the centre, kept free of labels. */
+  centerClearance: { x: number; y: number };
+}
+
+/** Dot size per band at scale 1: nearer guesses are drawn larger. */
+const DOT_RADIUS: Record<BandId, number> = {
+  far: 6,
+  distant: 6.5,
+  orbit: 7.5,
+  near: 8.5,
+  close: 9.5,
+  center: 10,
+};
+
+/** Label size at scale 1. The width is estimated from the text, generously. */
+export const LABEL = { height: 24, paddingX: 10, charWidth: 6.2, gap: 6, fontSize: 12 };
+
+/** Extra space the latest guess's halo takes around its dot, at scale 1. */
+export const HALO = 6;
+
+export function layoutPlanets(
+  guesses: PlanetInput[],
+  orbit: Orbit,
+  options: LayoutOptions
+): Planet[] {
+  const planets: Planet[] = guesses.map((guess, index) => {
+    const band = getBand(guess.score).id;
+    const angle = orbitAngle(index, options.seed);
+    const distance = orbitFraction(guess.score) * orbit.radius;
+    return {
+      ...guess,
+      band,
+      x: orbit.cx + distance * Math.cos(angle),
+      y: orbit.cy + distance * Math.sin(angle),
+      dotRadius: DOT_RADIUS[band] * options.scale,
+      text: `${guess.word} · ${formatScore(guess.score)}`,
+      label: null,
+    };
+  });
+
+  placeLabels(planets, orbit, options);
+  return planets;
+}
+
+/**
+ * Gives labels to as many planets as fit, nearest guesses first, each on the
+ * first side where it neither leaves `bounds` nor covers another label, a dot
+ * or the centre marker. Mutates the planets it was handed (they are new).
+ */
+function placeLabels(planets: Planet[], orbit: Orbit, options: LayoutOptions) {
+  const { scale, bounds, highlightId, maxLabels } = options;
+  const height = LABEL.height * scale;
+  const center: Rect = {
+    x: orbit.cx - options.centerClearance.x,
+    y: orbit.cy - options.centerClearance.y,
+    width: options.centerClearance.x * 2,
+    height: options.centerClearance.y * 2,
+  };
+  const taken: Rect[] = [center];
+
+  const queue = [...planets].sort(
+    (a, b) => Number(b.id === highlightId) - Number(a.id === highlightId) || b.score - a.score
+  );
+
+  for (const planet of queue.slice(0, maxLabels)) {
+    const width = (LABEL.paddingX * 2 + planet.text.length * LABEL.charWidth) * scale;
+    const reach = planet.dotRadius + (LABEL.gap + (planet.id === highlightId ? HALO : 0)) * scale;
+
+    const fits = (box: Rect) =>
+      contains(bounds, box) &&
+      !taken.some((other) => overlaps(other, box, 4 * scale)) &&
+      !planets.some((other) => other !== planet && circleTouches(other, box));
+
+    for (const candidate of candidates(planet, width, height, reach, orbit.cx)) {
+      if (fits(candidate.box)) {
+        planet.label = candidate.placement;
+        taken.push(candidate.box);
+        break;
+      }
+    }
+  }
+}
+
+/**
+ * The places a label can go, in order of preference: beside the planet (the
+ * side facing away from the centre first), centred above or below it, then
+ * the corners, those running away from the centre first.
+ */
+function candidates(planet: Planet, width: number, height: number, reach: number, cx: number) {
+  const { x, y } = planet;
+  // A corner label's rounded end sits right over (or under) the planet.
+  const end = height / 2;
+  const anchors: Record<LabelSide, { x: number; y: number }> = {
+    right: { x: x + reach, y },
+    left: { x: x - reach, y },
+    above: { x, y: y - reach },
+    below: { x, y: y + reach },
+    "above-left": { x: x + end, y: y - reach },
+    "above-right": { x: x - end, y: y - reach },
+    "below-left": { x: x + end, y: y + reach },
+    "below-right": { x: x - end, y: y + reach },
+  };
+  const order: LabelSide[] =
+    x >= cx
+      ? [
+          "right",
+          "left",
+          "above",
+          "below",
+          "above-right",
+          "below-right",
+          "above-left",
+          "below-left",
+        ]
+      : [
+          "left",
+          "right",
+          "above",
+          "below",
+          "above-left",
+          "below-left",
+          "above-right",
+          "below-right",
+        ];
+
+  return order.map((side) => {
+    const placement = { side, ...anchors[side] };
+    return { placement, box: labelBox(placement, width, height) };
+  });
+}
+
+function contains(outer: Rect, inner: Rect): boolean {
+  return (
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height
+  );
+}
+
+function overlaps(a: Rect, b: Rect, margin = 0): boolean {
+  return (
+    a.x < b.x + b.width + margin &&
+    b.x < a.x + a.width + margin &&
+    a.y < b.y + b.height + margin &&
+    b.y < a.y + a.height + margin
+  );
+}
+
+function circleTouches(planet: Planet, box: Rect): boolean {
+  const nearestX = Math.max(box.x, Math.min(planet.x, box.x + box.width));
+  const nearestY = Math.max(box.y, Math.min(planet.y, box.y + box.height));
+  return Math.hypot(planet.x - nearestX, planet.y - nearestY) < planet.dotRadius + 2;
+}
