@@ -12,7 +12,7 @@ export function LoadingScreen() {
       role="status"
       className="flex h-dvh flex-col items-center justify-center gap-4 bg-sky-glow"
     >
-      <LogoMark size={56} className="animate-pulse motion-reduce:animate-none" />
+      <LogoMark size={56} orbiting />
       <p className="text-sm text-muted">جارٍ تحميل التحدي…</p>
     </div>
   );

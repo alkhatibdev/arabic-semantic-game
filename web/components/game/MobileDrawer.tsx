@@ -1,8 +1,12 @@
+"use client";
+
+import { motion } from "framer-motion";
 import { TextButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconBulb, IconChevronUp, IconFlag } from "@/components/ui/icons";
 import { hintsLeftLabel } from "@/lib/arabic";
 import { cx } from "@/lib/cx";
+import { rise } from "@/lib/motion";
 import type { WodHint } from "@/types/game";
 
 interface MobileDrawerProps {
@@ -18,7 +22,7 @@ interface MobileDrawerProps {
 /**
  * The panel above the word field on phones: the way into hints (showing the
  * latest one once there is one), the way into the full list of guesses, and
- * the way out.
+ * the way out. A new hint rises into the row as it arrives.
  */
 export function MobileDrawer({
   hints,
@@ -46,12 +50,16 @@ export function MobileDrawer({
           >
             <IconBulb width={16} height={16} className="shrink-0 text-band-close" />
             {latestHint ? (
-              <>
+              <motion.span
+                key={latestHint.hint_order}
+                {...rise()}
+                className="flex flex-1 items-center gap-2"
+              >
                 <span className="shrink-0 text-[13px] font-semibold text-muted">
                   تلميح {latestHint.hint_order} من {maxHints}
                 </span>
                 <span className="flex-1 text-[15px] font-semibold">{latestHint.hint_text}</span>
-              </>
+              </motion.span>
             ) : (
               <>
                 <span className="flex-1 text-[15px] font-semibold">اطلب تلميحاً</span>

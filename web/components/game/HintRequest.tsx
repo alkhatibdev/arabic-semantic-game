@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { IconSpinner } from "@/components/ui/icons";
+import { TWEEN } from "@/lib/motion";
 
 interface HintRequestProps {
   used: number;
@@ -15,15 +17,17 @@ interface HintRequestProps {
 /**
  * The "اطلب تلميحاً" button. Hints are few and show in the shared result, so
  * the first tap asks for confirmation and the second one spends the hint.
+ * Each step fades into the next in place.
  */
 export function HintRequest({ used, max, requesting, error, onRequest }: HintRequestProps) {
   const [confirming, setConfirming] = useState(false);
   const remaining = Math.max(0, max - used);
 
+  const step = remaining === 0 ? "done" : confirming ? "confirm" : "ask";
   let body;
-  if (remaining === 0) {
+  if (step === "done") {
     body = <p className="text-sm text-muted">استخدمت كل التلميحات. الكلمة بانتظارك!</p>;
-  } else if (confirming) {
+  } else if (step === "confirm") {
     body = (
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted">
@@ -68,12 +72,31 @@ export function HintRequest({ used, max, requesting, error, onRequest }: HintReq
 
   return (
     <div className="flex flex-col gap-3">
-      {body}
-      {error && (
-        <p role="alert" className="text-sm font-semibold text-coral">
-          {error}
-        </p>
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={step}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={TWEEN.fade}
+        >
+          {body}
+        </motion.div>
+      </AnimatePresence>
+      <AnimatePresence>
+        {error && (
+          <motion.p
+            role="alert"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={TWEEN.fade}
+            className="text-sm font-semibold text-coral"
+          >
+            {error}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

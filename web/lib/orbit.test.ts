@@ -3,8 +3,10 @@ import {
   BAND_RINGS,
   EDGE_SCORE,
   LABEL,
+  FLIGHT_START,
   ZONE_LABELS,
   fitOrbit,
+  flightOffset,
   labelBox,
   layoutPlanets,
   orbitFraction,
@@ -155,6 +157,64 @@ describe("layoutPlanets", () => {
       expect(overlaps(box, centre)).toBe(false);
     }
     boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)));
+  });
+});
+
+describe("flightOffset", () => {
+  const orbit = { cx: 200, cy: 300, radius: 150 };
+  const [planet] = layoutPlanets([{ id: 1, word: "قراءة", score: 71.8 }], orbit, {
+    seed: 4,
+    bounds: { x: 0, y: 0, width: 400, height: 600 },
+    scale: 1,
+    maxLabels: 0,
+    centerClearance: { x: 28, y: 28 },
+  });
+  // The word field's button, below the map.
+  const button = { x: 120, y: 560 };
+  const along = (progress: number, from?: { x: number; y: number }, target = planet) => {
+    const offset = flightOffset(target, orbit, progress, from);
+    return { x: target.x + offset.x, y: target.y + offset.y };
+  };
+  const fromCentre = (point: { x: number; y: number }) =>
+    Math.hypot(point.x - orbit.cx, point.y - orbit.cy);
+  const steps = Array.from({ length: 21 }, (_, i) => i / 20);
+
+  it("sets off from the button the guess was sent with and lands on the planet", () => {
+    const start = along(0, button);
+    expect(start.x).toBeCloseTo(button.x, 6);
+    expect(start.y).toBeCloseTo(button.y, 6);
+    const landing = flightOffset(planet, orbit, 1, button);
+    expect(landing.x).toBeCloseTo(0, 6);
+    expect(landing.y).toBeCloseTo(0, 6);
+  });
+
+  it("rises out of the button towards the word before it swings round", () => {
+    const early = along(0.05, button);
+    const heading = Math.atan2(early.y - button.y, early.x - button.x);
+    const towardsWord = Math.atan2(orbit.cy - button.y, orbit.cx - button.x);
+    expect(Math.cos(heading - towardsWord)).toBeGreaterThan(0.95);
+  });
+
+  it("curves round the word rather than cutting across it", () => {
+    const nearest = Math.min(...steps.map((progress) => fromCentre(along(progress, button))));
+    expect(nearest).toBeCloseTo(planet.distance, 6);
+  });
+
+  it("without a button, comes in from beyond the outer ring", () => {
+    expect(fromCentre(along(0))).toBeCloseTo(orbit.radius * FLIGHT_START, 6);
+    const distances = steps.map((progress) => fromCentre(along(progress)));
+    expect(distances).toEqual([...distances].sort((a, b) => b - a));
+  });
+
+  it("heads straight in to the centre", () => {
+    const centre = { x: orbit.cx, y: orbit.cy, angle: 0, distance: 0 };
+    const start = along(0, button, { ...planet, ...centre });
+    const middle = along(0.5, button, { ...planet, ...centre });
+    expect(middle.x).toBeCloseTo((start.x + orbit.cx) / 2, 6);
+    expect(middle.y).toBeCloseTo((start.y + orbit.cy) / 2, 6);
+    const end = along(1, button, { ...planet, ...centre });
+    expect(end.x).toBeCloseTo(orbit.cx, 6);
+    expect(end.y).toBeCloseTo(orbit.cy, 6);
   });
 });
 

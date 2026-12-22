@@ -1,27 +1,49 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useAnimate, useReducedMotion } from "framer-motion";
 import { IconSpinner } from "@/components/ui/icons";
-import { cx } from "@/lib/cx";
+import { TWEEN } from "@/lib/motion";
 
 /** Longest word the field accepts. The API accepts any word; this only stops runaway pastes. */
 const MAX_WORD_LENGTH = 40;
 
 interface GuessFormProps {
   submitting: boolean;
+  /** Why the last guess failed. GuessError shows it; the field shakes and points to it. */
   error: string | null;
-  /** Resolves to true when the guess was recorded; only then is the field cleared. */
-  onSubmit: (word: string) => Promise<boolean>;
+  /** The id of the GuessError showing `error`. */
+  errorId: string;
+  /**
+   * Sends the word, with where the "خمّن" button is on screen: the map flies
+   * the guess out of it. Resolves to true when the guess was recorded; only
+   * then is the field cleared.
+   */
+  onSubmit: (word: string, from: DOMRect) => Promise<boolean>;
   onEdit: () => void;
   className?: string;
 }
 
-/** The word field and its "خمّن" button. Errors appear just above it. */
-export function GuessForm({ submitting, error, onSubmit, onEdit, className }: GuessFormProps) {
+/** The word field and its "خمّن" button. When a guess fails, the field shakes its head. */
+export function GuessForm({
+  submitting,
+  error,
+  errorId,
+  onSubmit,
+  onEdit,
+  className,
+}: GuessFormProps) {
   const [word, setWord] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const inputId = useId();
-  const errorId = useId();
+  const [field, animate] = useAnimate<HTMLDivElement>();
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!error || reduceMotion || !field.current) return;
+    animate(field.current, { x: [0, -10, 9, -6, 4, -2, 0] }, TWEEN.shake);
+  }, [error, reduceMotion, animate, field]);
 
   // Ready to type on computers. Phones wait for a tap, so the keyboard does
   // not cover the map as soon as the page opens.
@@ -33,26 +55,20 @@ export function GuessForm({ submitting, error, onSubmit, onEdit, className }: Gu
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!word.trim() || submitting) return;
+    const button = buttonRef.current;
+    if (!word.trim() || submitting || !button) return;
 
-    const recorded = await onSubmit(word);
+    const recorded = await onSubmit(word, button.getBoundingClientRect());
     if (recorded) setWord("");
     inputRef.current?.focus();
   }
 
   return (
-    <form onSubmit={handleSubmit} className={cx("relative", className)}>
-      {error && (
-        <p
-          id={errorId}
-          role="alert"
-          className="absolute inset-x-0 bottom-full mb-3 rounded-xl border-2 border-ink bg-coral px-3 py-2 text-sm font-semibold text-ink"
-        >
-          {error}
-        </p>
-      )}
-
-      <div className="flex h-14 items-center gap-2 rounded-[18px] border-[3px] border-ink bg-paper ps-3.5 pe-[5px] shadow-ledge focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold">
+    <form onSubmit={handleSubmit} className={className}>
+      <div
+        ref={field}
+        className="flex h-14 items-center gap-2 rounded-[18px] border-[3px] border-ink bg-paper ps-3.5 pe-[5px] shadow-ledge focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold"
+      >
         <label htmlFor={inputId} className="sr-only">
           خمّن كلمة
         </label>
@@ -76,6 +92,7 @@ export function GuessForm({ submitting, error, onSubmit, onEdit, className }: Gu
           className="min-w-0 flex-1 bg-transparent text-[17px] font-medium text-ink outline-none placeholder:text-placeholder"
         />
         <button
+          ref={buttonRef}
           type="submit"
           disabled={submitting}
           aria-label={submitting ? "جارٍ إرسال التخمين" : undefined}

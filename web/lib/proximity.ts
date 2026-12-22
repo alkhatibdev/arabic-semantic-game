@@ -60,6 +60,11 @@ export const SCALE_SEGMENTS: readonly ScaleSegment[] = BANDS.slice(1)
     to: nearer[i + 1]?.min ?? 100,
   }));
 
+/** How much of a segment's cell on the meter a score fills: none below it, all of it past it. */
+export function segmentFill(segment: ScaleSegment, score: number): number {
+  return Math.min(1, Math.max(0, (score - segment.from) / (segment.to - segment.from)));
+}
+
 /**
  * One decimal place (71.8), and a plain 100 for the secret word itself. Any
  * other word stops at 99.9, so rounding never makes a miss look like the answer.

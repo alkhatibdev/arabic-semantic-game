@@ -1,8 +1,12 @@
+"use client";
+
+import { motion } from "framer-motion";
 import { TextButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconFlag } from "@/components/ui/icons";
 import { cx } from "@/lib/cx";
 import type { GameView } from "@/lib/game";
+import { ENTRANCE, resultDelay, rise, stagger } from "@/lib/motion";
 import type { WodHint } from "@/types/game";
 import { GuessList } from "./GuessList";
 import { HintsCard } from "./HintsCard";
@@ -21,7 +25,10 @@ interface SidePanelProps {
   className?: string;
 }
 
-/** Wide screens: everything a phone keeps in the drawer and in sheets, beside the map. */
+/**
+ * Wide screens: everything a phone keeps in the drawer and in sheets, beside
+ * the map. Its cards rise in one after another when the game opens.
+ */
 export function SidePanel({
   view,
   date,
@@ -37,23 +44,33 @@ export function SidePanel({
 
   return (
     <aside aria-label="تفاصيل التحدي" className={cx("flex-col gap-4", className)}>
-      <Card className="px-5 py-4">
+      <Card {...rise(stagger(0, ENTRANCE.panels))} className="px-5 py-4">
         <ScoreSummary view={view} />
       </Card>
 
       {playing ? (
-        <HintsCard
-          hints={hints}
-          maxHints={view.maxHints}
-          requesting={requestingHint}
-          error={hintError}
-          onRequest={onRequestHint}
-        />
+        <motion.div key="hints" {...rise(stagger(1, ENTRANCE.panels))}>
+          <HintsCard
+            hints={hints}
+            maxHints={view.maxHints}
+            requesting={requestingHint}
+            error={hintError}
+            onRequest={onRequestHint}
+          />
+        </motion.div>
       ) : (
-        <ResultCard view={view} date={date} justFinished={justFinished} />
+        <motion.div
+          key="result"
+          {...rise(resultDelay(view.outcome, justFinished, stagger(1, ENTRANCE.panels)))}
+        >
+          <ResultCard view={view} date={date} justFinished={justFinished} />
+        </motion.div>
       )}
 
-      <Card className="flex min-h-0 flex-1 flex-col px-3 pt-4 pb-3">
+      <Card
+        {...rise(stagger(2, ENTRANCE.panels))}
+        className="flex min-h-0 flex-1 flex-col px-3 pt-4 pb-3"
+      >
         <GuessList
           guesses={view.guesses}
           latestId={playing ? view.latest?.id : undefined}
@@ -62,10 +79,12 @@ export function SidePanel({
       </Card>
 
       {playing && (
-        <TextButton onClick={onGiveUp} className="self-end text-sm">
-          <IconFlag width={16} height={16} />
-          استسلام
-        </TextButton>
+        <motion.div {...rise(stagger(3, ENTRANCE.panels))} className="self-end">
+          <TextButton onClick={onGiveUp} className="text-sm">
+            <IconFlag width={16} height={16} />
+            استسلام
+          </TextButton>
+        </motion.div>
       )}
     </aside>
   );

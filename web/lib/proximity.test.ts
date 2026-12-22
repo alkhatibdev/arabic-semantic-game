@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BANDS, SCALE_SEGMENTS, formatScore, getBand, scalePosition } from "./proximity";
+import {
+  BANDS,
+  SCALE_SEGMENTS,
+  formatScore,
+  getBand,
+  scalePosition,
+  segmentFill,
+} from "./proximity";
 
 describe("getBand", () => {
   it.each([
@@ -57,5 +64,13 @@ describe("the proximity scale", () => {
       ["near", 70, 85],
       ["close", 85, 100],
     ]);
+  });
+
+  it("fills each cell of the meter up to the score, and the cells before it fully", () => {
+    const [far, distant, orbit] = SCALE_SEGMENTS;
+    expect(segmentFill(far, 47.5)).toBe(1);
+    expect(segmentFill(distant, 47.5)).toBe(0.5);
+    expect(segmentFill(orbit, 47.5)).toBe(0);
+    expect(segmentFill(far, 3)).toBe(0);
   });
 });

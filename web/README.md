@@ -30,15 +30,17 @@ app/                    App Router pages, layout, icons, global CSS and tokens
 ├── page.tsx            today's game
 └── game/[date]/        archive game by date
 components/
-├── game/               the game screen: map, meter, guesses, hints, results
+├── game/               the game screen: meter, guesses, hints, results
+│   └── orbit/          the map: sky and rings, planets and their flights, the centre
 ├── modals/             help, hints, guesses, give up; all built on Modal.tsx
 └── ui/                 buttons, cards, logo, icons, toasts
-hooks/                  useGame (a game's state and API calls), layout, clock
+hooks/                  useGame (a game's state and API calls), layout, clock, tweens
 lib/                    plain logic, no React; each file's tests sit beside it
 ├── api.ts              the only place that talks to the backend
 ├── game.ts             outcome, sorting and summary of a game
 ├── proximity.ts        score bands and the proximity scale
-├── orbit.ts            map geometry: rings, planet positions, label placement
+├── orbit.ts            map geometry: rings, planet positions, label placement, flights
+├── motion.ts           motion tokens: springs, durations and the opening sequence
 ├── share.ts            share text
 ├── session.ts          anonymous player ID and first-visit flag
 └── utils.ts            UTC date helpers
@@ -54,6 +56,12 @@ types/                  API response shapes
 - **Design tokens are in `app/globals.css`**: the sky, surfaces, ink, paper,
   lapis and gold, the five proximity bands, and the ledge shadow. Tailwind v4 is
   configured from CSS; there is no `tailwind.config.ts`.
+- **Motion tokens are in `lib/motion.ts`**, the way colours are in
+  `globals.css`. Motion explains what happened (a guess flies in to its
+  distance, the meter fills to the new best, a win sends a wave out from the
+  word) and the screen is otherwise still. Players who ask their system for
+  less motion get fades instead: framer-motion handles its own animations, and
+  `hooks/useTween.ts` and the one-off ripples check `useReducedMotion()`.
 - **The proximity scale has one source.** `lib/proximity.ts` defines the bands
   and the scale, and `components/game/bandStyles.ts` maps each band to its
   classes. The map, meter, chips and legend all read from these two files, so a

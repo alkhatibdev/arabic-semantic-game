@@ -6,7 +6,7 @@
  * no meaning. Guesses are spread around the circle with the golden angle, in
  * the order they were made, so a new guess never moves an old one.
  *
- * Everything here is arithmetic in CSS pixels, so components/game/OrbitMap.tsx
+ * Everything here is arithmetic in CSS pixels, so components/game/orbit/
  * only has to draw the result.
  */
 import { BANDS, SCALE_START, formatScore, getBand, scalePosition, type BandId } from "./proximity";
@@ -16,6 +16,11 @@ export interface Rect {
   y: number;
   width: number;
   height: number;
+}
+
+export interface Point {
+  x: number;
+  y: number;
 }
 
 export interface Orbit {
@@ -134,6 +139,9 @@ export interface Planet extends PlanetInput {
   band: BandId;
   x: number;
   y: number;
+  /** The same position seen from the centre: direction in radians, and distance in px. */
+  angle: number;
+  distance: number;
   dotRadius: number;
   /** "قراءة · 71.8": the word and its score, as the label shows them. */
   text: string;
@@ -157,7 +165,7 @@ export interface LayoutOptions {
 }
 
 /** Dot size per band at scale 1: nearer guesses are drawn larger. */
-const DOT_RADIUS: Record<BandId, number> = {
+export const DOT_RADIUS: Record<BandId, number> = {
   far: 6,
   distant: 6.5,
   orbit: 7.5,
@@ -186,6 +194,8 @@ export function layoutPlanets(
       band,
       x: orbit.cx + distance * Math.cos(angle),
       y: orbit.cy + distance * Math.sin(angle),
+      angle,
+      distance,
       dotRadius: DOT_RADIUS[band] * options.scale,
       text: `${guess.word} · ${formatScore(guess.score)}`,
       label: null,
@@ -194,6 +204,55 @@ export function layoutPlanets(
 
   placeLabels(planets, orbit, options);
   return planets;
+}
+
+/**
+ * Guesses already made when the map opens were not sent from anywhere on
+ * screen: they start just beyond the outer ring (this many outer-ring radii
+ * from the centre), this far round the centre (radians) from where they land.
+ */
+export const FLIGHT_START = 1.3;
+export const FLIGHT_SWEEP = 0.6;
+
+/**
+ * Where a guess is drawn `progress` of the way through its flight, as an
+ * offset from where it lands: zero at progress 1.
+ *
+ * A new guess starts at `from`, the button it was sent with. It falls into
+ * orbit: its distance from the centre closes steadily, so it never cuts
+ * across the word, while its angle round the centre (the short way round)
+ * starts slowly and catches up. So it rises out of the button towards the
+ * word first, then swings round and arrives along its orbit. A flight to the
+ * centre itself (distance 0) heads straight in.
+ */
+export function flightOffset(
+  planet: Pick<Planet, "x" | "y" | "angle" | "distance">,
+  orbit: Orbit,
+  progress: number,
+  from?: Point
+): Point {
+  const start = from
+    ? {
+        angle: Math.atan2(from.y - orbit.cy, from.x - orbit.cx),
+        distance: Math.hypot(from.x - orbit.cx, from.y - orbit.cy),
+      }
+    : { angle: planet.angle - FLIGHT_SWEEP, distance: orbit.radius * FLIGHT_START };
+  const turn = planet.distance > 0 ? shortestTurn(start.angle, planet.angle) : 0;
+
+  const distance = start.distance + (planet.distance - start.distance) * progress;
+  const angle = start.angle + turn * progress * progress;
+  return {
+    x: orbit.cx + distance * Math.cos(angle) - planet.x,
+    y: orbit.cy + distance * Math.sin(angle) - planet.y,
+  };
+}
+
+/** The signed turn, in radians, from one angle to another the short way round: -π to π. */
+function shortestTurn(from: number, to: number): number {
+  const turn = (to - from) % (2 * Math.PI);
+  if (turn > Math.PI) return turn - 2 * Math.PI;
+  if (turn < -Math.PI) return turn + 2 * Math.PI;
+  return turn;
 }
 
 /**

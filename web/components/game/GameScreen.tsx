@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { AnimatePresence } from "framer-motion";
+import { useId, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { GiveUpModal } from "@/components/modals/GiveUpModal";
 import { GuessesModal } from "@/components/modals/GuessesModal";
 import { HelpModal } from "@/components/modals/HelpModal";
@@ -10,13 +10,15 @@ import type { GameController } from "@/hooks/useGame";
 import { useStageLayout } from "@/hooks/useStageLayout";
 import { attemptsLabel } from "@/lib/arabic";
 import { describeGame, type GameView } from "@/lib/game";
-import { seedFromDate } from "@/lib/orbit";
+import { ENTRANCE, resultDelay, rise } from "@/lib/motion";
+import { seedFromDate, type Point } from "@/lib/orbit";
 import { formatScore, getBand } from "@/lib/proximity";
 import { hasSeenHelp, markHelpSeen } from "@/lib/session";
 import type { GameState } from "@/types/game";
+import { GuessError } from "./GuessError";
 import { GuessForm } from "./GuessForm";
 import { MobileDrawer } from "./MobileDrawer";
-import { OrbitMap } from "./OrbitMap";
+import { OrbitMap } from "./orbit/OrbitMap";
 import { ResultActions } from "./ResultActions";
 import { ResultCard } from "./ResultCard";
 import { ScoreSummary } from "./ScoreSummary";
@@ -38,6 +40,11 @@ interface GameScreenProps {
  * the "stage": the free space the controls leave. Phones stack the controls
  * above and below the stage, and keep hints and the list of guesses in sheets.
  * Wide screens (lg and up) put all of that in a side panel instead.
+ *
+ * On opening, the controls rise into place while the map opens behind them.
+ * Each guess flies out of the word field's button onto the map. When the game
+ * ends, the result rises in where the word field was, once the word has
+ * appeared at the centre.
  */
 export function GameScreen({ date, state, game }: GameScreenProps) {
   const view = useMemo(() => describeGame(state), [state]);
@@ -53,31 +60,58 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
   const closeDialog = () => setDialog(null);
 
   const playing = view.outcome === "playing";
+  const guessErrorId = useId();
+
+  // Where the latest guess was sent from, for the map to fly it out of.
+  const [launchPoint, setLaunchPoint] = useState<Point | null>(null);
+  function sendGuess(word: string, from: DOMRect) {
+    const screen = rootRef.current?.getBoundingClientRect();
+    if (screen) {
+      setLaunchPoint({
+        x: from.left + from.width / 2 - screen.left,
+        y: from.top + from.height / 2 - screen.top,
+      });
+    }
+    return game.submitGuess(word);
+  }
 
   return (
     <div ref={rootRef} className="relative isolate flex h-dvh flex-col overflow-hidden">
       <OrbitMap
-        className="absolute inset-0 -z-10"
+        className="absolute inset-0"
         layout={layout}
         guesses={view.guesses}
         latestId={view.latest?.id}
         outcome={view.outcome}
         targetWord={view.targetWord}
         seed={seed}
+        launchPoint={launchPoint}
       />
 
       <TopBar date={date} gameNumber={state.game_number} onShowHelp={() => setDialog("help")} />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row-reverse lg:gap-8 lg:px-8 lg:pb-6">
         <main className="flex min-h-0 flex-1 flex-col">
-          <ScoreSummary view={view} className="px-5 pt-1 lg:hidden" />
+          <motion.div {...rise(ENTRANCE.panels)} className="lg:hidden">
+            <ScoreSummary view={view} className="px-5 pt-1" />
+          </motion.div>
 
           {/* Left empty: the map behind it is centred here. */}
           <div ref={stageRef} className="min-h-0 flex-1" />
 
-          <div className="mx-auto flex w-full max-w-xl flex-col gap-3.5 px-3 pb-[max(18px,env(safe-area-inset-bottom))] lg:max-w-[560px] lg:px-0 lg:pb-0">
+          <div className="mx-auto w-full max-w-xl px-3 pb-[max(18px,env(safe-area-inset-bottom))] lg:max-w-[560px] lg:px-0 lg:pb-0">
             {playing ? (
-              <>
+              <motion.div
+                key="playing"
+                {...rise(ENTRANCE.panels)}
+                className="relative flex flex-col gap-3.5"
+              >
+                {/* Above the whole stack, so it never covers the drawer's buttons. */}
+                <GuessError
+                  id={guessErrorId}
+                  error={game.guessError}
+                  className="absolute inset-x-1 bottom-full mb-3 lg:inset-x-0"
+                />
                 <MobileDrawer
                   className="lg:hidden"
                   hints={state.hints}
@@ -91,12 +125,17 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
                   className="mx-1 lg:mx-0"
                   submitting={game.submitting}
                   error={game.guessError}
-                  onSubmit={game.submitGuess}
+                  errorId={guessErrorId}
+                  onSubmit={sendGuess}
                   onEdit={game.clearGuessError}
                 />
-              </>
+              </motion.div>
             ) : (
-              <>
+              <motion.div
+                key="finished"
+                {...rise(resultDelay(view.outcome, game.justFinished))}
+                className="flex flex-col gap-3.5"
+              >
                 <ResultCard
                   className="lg:hidden"
                   view={view}
@@ -110,7 +149,7 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
                   date={date}
                   gameNumber={state.game_number}
                 />
-              </>
+              </motion.div>
             )}
           </div>
         </main>

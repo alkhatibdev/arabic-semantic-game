@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { cx } from "@/lib/cx";
 import { sortGuesses, type GuessOrder } from "@/lib/game";
 import type { Guess } from "@/types/game";
@@ -20,7 +21,11 @@ interface GuessListProps {
   className?: string;
 }
 
-/** Every guess so far, sorted by closeness or by time. */
+/**
+ * Every guess so far, sorted by closeness or by time. A new guess slides into
+ * its place and the rows below it make room; switching the order slides the
+ * switch's pill across and moves each row to its new place.
+ */
 export function GuessList({ guesses, latestId, title, className }: GuessListProps) {
   const [order, setOrder] = useState<GuessOrder>("closest");
   const sorted = useMemo(() => sortGuesses(guesses, order), [guesses, order]);
@@ -36,8 +41,16 @@ export function GuessList({ guesses, latestId, title, className }: GuessListProp
         <div
           role="group"
           aria-label="ترتيب التخمينات"
-          className="ms-auto flex rounded-xl border-2 border-ink bg-sky p-0.5"
+          className="relative ms-auto grid grid-cols-2 rounded-xl border-2 border-ink bg-sky p-0.5"
         >
+          {/* The pill behind the chosen option: one column wide, sliding to the second. */}
+          <span
+            aria-hidden="true"
+            className={cx(
+              "absolute inset-y-0.5 start-0.5 w-[calc(50%-2px)] rounded-[10px] bg-paper transition-transform duration-300 ease-out motion-reduce:transition-none",
+              order === ORDERS[1].id && "ltr:translate-x-full rtl:-translate-x-full"
+            )}
+          />
           {ORDERS.map((option) => (
             <button
               key={option.id}
@@ -45,8 +58,8 @@ export function GuessList({ guesses, latestId, title, className }: GuessListProp
               aria-pressed={order === option.id}
               onClick={() => setOrder(option.id)}
               className={cx(
-                "h-9 rounded-[10px] px-3 text-[13px] font-bold transition-colors",
-                order === option.id ? "bg-paper text-ink" : "text-muted hover:text-paper"
+                "relative h-9 rounded-[10px] px-3 text-[13px] font-bold transition-colors duration-300",
+                order === option.id ? "text-ink" : "text-muted hover:text-paper"
               )}
             >
               {option.label}
@@ -60,16 +73,24 @@ export function GuessList({ guesses, latestId, title, className }: GuessListProp
           تظهر تخميناتك هنا، مرتّبة من الأقرب إلى الأبعد.
         </p>
       ) : (
-        <ol className="-mx-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto px-1">
-          {sorted.map((guess, index) => (
-            <GuessRow
-              key={guess.id}
-              guess={guess}
-              number={order === "closest" ? index + 1 : (attemptNumber.get(guess.id) ?? index + 1)}
-              isLatest={guess.id === latestId}
-            />
-          ))}
-        </ol>
+        <motion.ol
+          layoutScroll
+          className="-mx-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto px-1"
+        >
+          {/* Rows already there when the list opens just appear; new ones slide in. */}
+          <AnimatePresence initial={false}>
+            {sorted.map((guess, index) => (
+              <GuessRow
+                key={guess.id}
+                guess={guess}
+                number={
+                  order === "closest" ? index + 1 : (attemptNumber.get(guess.id) ?? index + 1)
+                }
+                isLatest={guess.id === latestId}
+              />
+            ))}
+          </AnimatePresence>
+        </motion.ol>
       )}
     </div>
   );

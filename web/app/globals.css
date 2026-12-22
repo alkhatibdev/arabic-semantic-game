@@ -50,6 +50,18 @@
   /* The ledge: a solid offset under raised elements. Never blurred, never a glow. */
   --shadow-ledge-sm: 0 3px 0 var(--color-lapis);
   --shadow-ledge: 0 4px 0 var(--color-lapis);
+
+  /*
+   * Looping animations, for CSS: animate-orbit. Everything that moves once
+   * (springs, counts, flights) is timed in lib/motion.ts instead.
+   */
+  --animate-orbit: orbit 1.6s linear infinite; /* the logo's guess circling its word, while loading */
+
+  @keyframes orbit {
+    to {
+      rotate: 1turn;
+    }
+  }
 }
 
 @layer base {
