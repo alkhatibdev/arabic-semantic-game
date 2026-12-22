@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud.base import CRUDBase
@@ -21,15 +22,20 @@ class CRUDWordHint(CRUDBase[WordHint, WordHint, WordHint]):
         return list(result.scalars().all())
 
     async def get_word_hints_for_user(
-        self, db: AsyncSession, user_id: UUID, word: str
+        self, db: AsyncSession, user_id: UUID, daily_word_id: int
     ) -> list[WordHint]:
-        """Get all hints for a user on a specific word."""
+        """
+        Get the hints a user has revealed in one day's game.
+
+        By game, not by word: words come round again, and a new game must not
+        start with an earlier game's hints already shown and used up.
+        """
         result = await db.execute(
             select(WordHint)
             .join(UserWordHint)
             .where(UserWordHint.user_id == user_id)
-            .where(UserWordHint.word_hint_id == WordHint.id)
-            .where(WordHint.word == word)
+            .where(UserWordHint.daily_word_id == daily_word_id)
+            .order_by(WordHint.hint_order)
         )
         return list(result.scalars().all())
 
@@ -79,13 +85,13 @@ class CRUDWordHint(CRUDBase[WordHint, WordHint, WordHint]):
 
     async def create_user_word_hint(
         self, db: AsyncSession, user_id: UUID, word_hint_id: int, daily_word_id: int
-    ) -> UserWordHint:
-        """Create a new hint for a user on a specific word."""
-        hint = UserWordHint(user_id=user_id, word_hint_id=word_hint_id, daily_word_id=daily_word_id)
-        db.add(hint)
-        await db.flush()
-        await db.refresh(hint)
-        return hint
+    ) -> None:
+        """Record a hint as revealed to a user. Recording it twice changes nothing."""
+        await db.execute(
+            insert(UserWordHint)
+            .values(user_id=user_id, word_hint_id=word_hint_id, daily_word_id=daily_word_id)
+            .on_conflict_do_nothing()
+        )
 
 
 word_hint = CRUDWordHint(WordHint)

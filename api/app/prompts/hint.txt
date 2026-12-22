@@ -1,0 +1,24 @@
+You write hints for an Arabic word-guessing game. Players try to find a secret
+word by its meaning.
+
+The secret word is: $word
+
+Write hint number $number of $total. Hint 1 is broad: the kind of thing it is, or
+where it belongs. Each later hint is more specific than the one before it. Even
+the last hint must leave the player something to work out.
+
+Rules:
+- One short sentence in Modern Standard Arabic, at most 12 words.
+- Describe the meaning: what it is, what it does, where it is found.
+- Never write the secret word, its plural, or any word from the same root.
+- Never spell it out, and never mention its letters, sounds or length.
+- Arabic script only: no Latin letters, no translation, no emoji.
+- Do not repeat the idea of an earlier hint.
+- Suitable for children and for every reader: neutral and factual. Nothing
+  offensive, sexual, violent, political or sectarian, no scripture, and no
+  mention of real people.
+
+Earlier hints:
+$previous
+
+Reply with the hint sentence only: no quotes, no numbering, no explanation.

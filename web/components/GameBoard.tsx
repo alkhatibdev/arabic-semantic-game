@@ -169,7 +169,10 @@ export default function GameBoard({ date }: GameBoardProps) {
 
     try {
       const newHint = await provideWodHint(date, userId);
-      setHints((prev) => [...prev, newHint]);
+      // A repeated request returns the same hint again; show it once.
+      setHints((prev) =>
+        prev.some((h) => h.hint_order === newHint.hint_order) ? prev : [...prev, newHint]
+      );
       sendGAEvent("hint_used", {
         game_number: gameState?.game_number,
         hint_order: newHint.hint_order,
@@ -180,6 +183,9 @@ export default function GameBoard({ date }: GameBoardProps) {
           setHintError(`لقد استخدمت جميع التلميحات المتاحة (${maxHints}/${maxHints})`);
         } else if (err.status === 404) {
           setHintError("لا توجد تلميحات متاحة لهذا التحدي");
+        } else if (err.status === 503) {
+          // The hint could not be written just now. No hint was used up.
+          setHintError("تعذّر تجهيز تلميح الآن، حاول مرة أخرى بعد قليل");
         } else {
           setHintError(err.message || "فشل الحصول على التلميح");
         }

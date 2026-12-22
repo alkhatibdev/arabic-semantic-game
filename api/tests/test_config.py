@@ -2,6 +2,8 @@
 
 import os
 
+import pytest
+
 from app.core.config import _env_files, settings
 
 
@@ -32,6 +34,24 @@ def test_cors_default_is_localhost_only():
 
     defaults = Settings.model_fields["CORS_ORIGINS"].default_factory()
     assert defaults == ["http://localhost:3000"]
+
+
+def test_hint_generation_is_off_by_default():
+    """A public clone has to work with no API key."""
+    assert settings.HINT_LLM_ENABLED is False
+
+
+def test_enabling_hint_generation_without_a_model_fails_at_startup():
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError, match="HINT_LLM_MODEL"):
+        Settings(HINT_LLM_ENABLED=True, HINT_LLM_MODEL="")
+
+
+def test_the_llm_key_is_not_printed_with_the_settings():
+    from app.core.config import Settings
+
+    assert "s3cret" not in repr(Settings(HINT_LLM_API_KEY="s3cret"))
 
 
 def test_sentry_is_off_by_default():

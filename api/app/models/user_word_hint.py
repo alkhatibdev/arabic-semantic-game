@@ -1,6 +1,6 @@
 """UserWordHint model."""
 
-from sqlalchemy import Column, ForeignKey, Index, Integer
+from sqlalchemy import Column, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.db.session import Base
@@ -26,7 +26,10 @@ class UserWordHint(Base):
 
     # Constraints and Indexes
     __table_args__ = (
-        Index("ix_user_word_hints_user_hint_daily", "user_id", "word_hint_id", "daily_word_id"),
+        # A double-clicked hint button must not use up two of a player's hints.
+        UniqueConstraint(
+            "user_id", "daily_word_id", "word_hint_id", name="uq_user_word_hint_per_game"
+        ),
     )
 
     def __repr__(self):

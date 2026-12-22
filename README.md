@@ -177,7 +177,8 @@ The only required value is `DATABASE_URL`.
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | JSON array of allowed frontend origins |
 | `ML_MODEL_NAME` | `silma-ai/silma-embedding-matryoshka-v0.1` | Sentence-transformers model |
 | `WORD_POOL_FILE` | `data/word-pool.json` | The word pool each date's word is drawn from |
-| `MAX_HINTS_PER_USER` | `3` | Hints a player may reveal per word |
+| `MAX_HINTS_PER_USER` | `3` | Hints a player may reveal per game |
+| `HINT_LLM_ENABLED` | `false` | Write missing hints with an LLM ([setup and risks](docs/hints.md)) |
 | `RATE_LIMIT_ENABLED` | `true` | Whether Redis-based rate limiting is enabled |
 | `RATE_LIMIT_STORAGE_URI` | `redis://localhost:6379` | Redis connection URI |
 | `SENTRY_DSN` | Empty | Error tracking; disabled when unset |
@@ -213,7 +214,7 @@ Other known limitations and security considerations are documented in [SECURITY.
 ## Roadmap
 
 - [x] **Date-independent word selection and community word pool:** The answer is drawn at play time, so the word pool is public. ([Design](docs/word-pool.md))
-- [ ] **On-demand LLM hint generation:** Generate hints when first requested, with per-word limits and shared caching. ([Design](docs/roadmap.md))
+- [x] **On-demand LLM hint generation:** Optional. Hints are written when first requested, checked, then shared with every player. ([How it works](docs/hints.md))
 - [ ] Signed anonymous sessions to address the current player-ID trust model.
 - [ ] Component tests for the web application.
 - [ ] Internationalization scaffolding; Arabic strings are currently inline.

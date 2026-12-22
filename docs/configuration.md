@@ -71,7 +71,14 @@ startup failed with an opaque `DATABASE_URL Field required`.)
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | **JSON array**, not a comma-separated string. |
 | `ML_MODEL_NAME` | `silma-ai/silma-embedding-matryoshka-v0.1` | Any sentence-transformers model. |
 | `WORD_POOL_FILE` | `data/word-pool.json` | The word pool. Relative paths resolve against `api/`. See [the word pool](#the-word-pool). |
-| `MAX_HINTS_PER_USER` | `3` | Served to clients in the game-state response. |
+| `MAX_HINTS_PER_USER` | `3` | Hints per player per game. Served to clients in the game-state response. |
+| `HINT_LLM_ENABLED` | `false` | Write hints with an LLM when a word runs out. Needs `HINT_LLM_MODEL`. See [hints.md](hints.md). |
+| `HINT_LLM_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible API. |
+| `HINT_LLM_API_KEY` | *(empty)* | **Secret.** Leave empty for a local server that needs none. |
+| `HINT_LLM_MODEL` | *(empty)* | Model name, as the provider spells it. |
+| `HINT_LLM_TIMEOUT_SECONDS` | `10` | Per call. A rejected hint is retried once, so a player waits at most twice this. |
+| `HINT_LLM_MAX_CALLS_PER_DAY` | `20` | Hard stop on spending, per API process, per UTC day. |
+| `MAX_GENERATED_HINTS_PER_WORD` | `8` | A word with this many hints gets no more. |
 | `RATE_LIMIT_ENABLED` | `true` | See below. |
 | `RATE_LIMIT_STORAGE_URI` | `redis://localhost:6379` | |
 | `SENTRY_DSN` | *(empty)* | Sentry is skipped entirely when unset. |
