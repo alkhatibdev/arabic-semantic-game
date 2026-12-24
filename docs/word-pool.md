@@ -117,6 +117,10 @@ end the way sound plurals and duals do. Every word is reviewed
 by a maintainer in the pull request. Nothing reaches the pool without review,
 because one bad word spoils the day for every player at once.
 
+Review also keeps the pool to words with one spelling. A guess must match the
+answer letter for letter, so words people write more than one way are left
+out: see the list in [CONTRIBUTING.md](../CONTRIBUTING.md#suggesting-words).
+
 ## Contributing words
 
 Every word enters the pool through a reviewed pull request. There is no in-app

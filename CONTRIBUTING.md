@@ -86,8 +86,13 @@ A good target word is:
   `كتاب`, not `كِتَاب`
 - **Singular**: not plural or dual. `كتاب`, not `كتب` or `كتابان`
 - A **single token**: no spaces, no multi-word phrases
-- Concrete enough that semantic neighbours exist (`مطر`, `جسر`, `عدالة` are
-  good; extremely rare or highly technical terms are not)
+- **Spelled only one way**, because a guess must match the answer letter for
+  letter: no hamza in any form (`أ إ آ ؤ ئ ء`), no `ا` at the start (often
+  written `أ` or `إ`), no `ة` or `ه` at the end (often swapped), no `ي`, `ى`
+  or `ا` at the end (also swapped), and no word with two accepted spellings,
+  such as `فيلم` and `فلم`
+- Concrete enough that semantic neighbours exist (`مطر` and `جسر` are good;
+  extremely rare or highly technical terms are not)
 - Not offensive, and not a slur or a politically inflammatory term
 - Not a private individual's name
 

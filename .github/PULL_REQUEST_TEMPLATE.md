@@ -14,4 +14,4 @@
 - [ ] API change? Updated `docs/api.md`
 - [ ] Schema change? Added a migration, and `alembic heads` still shows one head
 - [ ] Player-visible behaviour change? Described above
-- [ ] Added words? Each is singular (not plural or dual) and has no تشكيل, and `python scripts/validate_word_pool.py --fix` passes
+- [ ] Added words? Each is singular (not plural or dual), has no تشكيل and is spelled only one way (see CONTRIBUTING.md), and `python scripts/validate_word_pool.py --fix` passes

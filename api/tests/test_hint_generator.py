@@ -16,6 +16,7 @@ from app.services.hint_generator import (
     HintUnavailable,
     hint_problem,
 )
+from app.services.word_pool import load_pool
 
 GOOD = "تجد فيه المعرفة والقصص"
 LEAK = "يوجد هذا الشيء في المكتبة"  # same root as كتاب
@@ -76,8 +77,8 @@ def test_repeated_hints_are_rejected():
     [
         ("كتاب", GOOD),
         ("كتاب", "رفيق هادئ، يحمل بين دفّتيه عالماً كاملاً!"),
-        ("بيت", "مكان نعود إليه في المساء"),
-        ("يد", "جزء جديد من الجسم؟ لا، بل قديم."),  # يد sits inside جديد
+        ("شقة", "مكان نعود إليه في المساء"),
+        ("أخ", "يكبرك أو يصغرك، وقد يأخذ أشياءك"),  # أخ sits inside يأخذ
     ],
 )
 def test_good_hints_are_accepted(word, hint):
@@ -87,17 +88,23 @@ def test_good_hints_are_accepted(word, hint):
 # Hints of the kind people write. Only for words outside the pool: hints for the
 # pool's words are private, and must never appear in the repository.
 HUMAN_HINTS = [
-    ("شمس", "تشرق كل صباح"),
-    ("شمس", "مصدر الضوء والدفء في النهار"),
-    ("جسر", "يعبر عليه الناس فوق النهر"),
-    ("جسر", "يصل بين ضفتين"),
-    ("بيت", "مكان نعود إليه في المساء"),
-    ("قلم", "نكتب به على الورق"),
-    ("جبل", "أعلى من التل بكثير"),
-    ("نهر", "ماء عذب يجري نحو البحر"),
+    ("شمعة", "تذوب وهي تضيء الغرفة"),
+    ("شمعة", "نطفئها بعد أن نتمنى أمنية"),
+    ("ساعة", "تدور عقاربها طوال اليوم"),
+    ("مدينة", "مكان مزدحم بالناس والشوارع"),
+    ("حديقة", "نلعب فيها بين الأشجار"),
+    ("غيمة", "تمر فوقنا وقد تمطر"),
+    ("أسد", "ملك الغابة"),
+    ("طائرة", "تحمل المسافرين فوق الغيوم"),
     ("سفينة", "تحمل الركاب عبر البحار"),
     ("مفتاح", "صغير، وبدونه يبقى الباب مقفلاً"),
 ]
+
+
+def test_human_hints_are_for_words_outside_the_pool():
+    """When a word here joins the pool, give its hints to a word that is not in it."""
+    pool = load_pool("data/word-pool.json").words
+    assert [word for word, _ in HUMAN_HINTS if word in pool] == []
 
 
 def test_the_check_is_not_so_strict_that_it_rejects_human_hints():
