@@ -16,6 +16,10 @@ body:
         (تشكيل)**, a **single token**, and concrete enough to have
         semantic neighbours. Nothing offensive, and no private individuals' names.
 
+        It must also be **spelled only one way**, because a guess has to match
+        it letter for letter: no hamza, no ا at the start, no ة, ه, ي, ى or ا
+        at the end, and no word with two accepted spellings.
+
         Please suggest words only, with no hints. Hints are kept private:
         anyone could search for a hint posted here and find its word.
 
@@ -30,7 +34,6 @@ body:
       placeholder: |
         مطر
         جسر
-        عدالة
       render: text
     validations:
       required: true
@@ -52,6 +55,8 @@ body:
       label: Please confirm
       options:
         - label: These are single, singular words, written without diacritics (تشكيل)
+          required: true
+        - label: Each is spelled only one way, with no hamza, no ا at the start, and no ة, ه, ي, ى or ا at the end
           required: true
         - label: None of these is offensive, a slur, or a private individual's name
           required: true

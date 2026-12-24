@@ -18,6 +18,7 @@ from app.services.hint_file import (
     load_hints,
     parse_hints,
 )
+from app.services.word_pool import PoolEntry, format_pool
 
 API_ROOT = Path(__file__).parent.parent
 
@@ -97,10 +98,10 @@ def test_load_hints_invalid_json(tmp_path):
 
 
 def test_hint_book_lookups():
-    book = HintBook({"بحر": ("واسع",), "جسر": ("يعبر عليه الناس",)})
+    book = HintBook({"بحر": ("واسع",), "سفينة": ("فوق الماء",)})
     assert book.hints_for("بحر") == ("واسع",)
     assert book.hints_for("قمر") == ()
-    assert book.words_not_in(["بحر", "قمر"]) == ["جسر"]
+    assert book.words_not_in(["بحر", "قمر"]) == ["سفينة"]
 
 
 # ---- Loading at startup
@@ -133,7 +134,7 @@ def test_hints_for_words_not_in_the_pool_are_pointed_out(
     # Alembic's logging setup disables existing loggers, and the integration
     # suite runs it before this test.
     monkeypatch.setattr(logging.getLogger("app.services.hint_file"), "disabled", False)
-    hints_file_setting(write(tmp_path, {"hints": {"بحر": ["واسع"], "جسر": ["فوق النهر"]}}))
+    hints_file_setting(write(tmp_path, {"hints": {"بحر": ["واسع"], "سفينة": ["فوق الماء"]}}))
     book = HintLoader().load(["بحر"])
     assert book.hints_for("بحر") == ("واسع",)
     assert "not in the pool" in caplog.text
@@ -178,13 +179,17 @@ def run_validator(*args):
 
 
 def test_validator_checks_the_hints_file(tmp_path):
-    good = write(tmp_path, {"hints": {"بحر": ["واسع"], "جسر": ["فوق النهر"]}})
-    result = run_validator("--hints", str(good))
+    # A pool of its own, so the test holds whatever words the real pool gains.
+    pool = tmp_path / "pool.json"
+    pool.write_text(format_pool([PoolEntry("بحر")]), encoding="utf-8")
+
+    good = write(tmp_path, {"hints": {"بحر": ["واسع"], "سفينة": ["فوق الماء"]}})
+    result = run_validator("--file", str(pool), "--hints", str(good))
     assert result.returncode == 0, result.stderr
-    assert "جسر" in result.stderr  # not in the pool
+    assert "سفينة" in result.stderr  # not in the pool
 
     bad = write(tmp_path, {"hints": {"بحر": ["ماء البحر مالح"]}}, name="bad.json")
-    result = run_validator("--hints", str(bad))
+    result = run_validator("--file", str(pool), "--hints", str(bad))
     assert result.returncode == 1
     assert "contains the word itself" in result.stderr
 
