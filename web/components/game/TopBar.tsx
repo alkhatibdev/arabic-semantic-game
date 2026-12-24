@@ -1,10 +1,11 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { IconButton } from "@/components/ui/Button";
+import { IconButton, raisedClass } from "@/components/ui/Button";
+import { IconGitHub } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/Logo";
 import { TWEEN } from "@/lib/motion";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SOURCE_URL } from "@/lib/site";
 import { formatChallengeDate } from "@/lib/utils";
 import { DateNav } from "./DateNav";
 
@@ -39,11 +40,23 @@ export function TopBar({ date, gameNumber, onShowHelp }: TopBarProps) {
 
       {/*
         Actions, at the end of the bar: IconButtons with size="sm" and
-        tone="surface", or a small Button for a text action such as signing in.
+        tone="surface", links styled the same way with raisedClass(), or a
+        small Button for a text action such as signing in.
         A phone has room for about four. The row is the logo's height, so the
         buttons line up with it.
       */}
       <div className="flex h-8 items-center gap-2 lg:h-auto">
+        {/* A new tab, so following it never loses a game in progress. */}
+        <a
+          href={SOURCE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="الشيفرة المصدرية على GitHub"
+          title="الشيفرة المصدرية على GitHub"
+          className={raisedClass({ tone: "surface", size: "sm", shape: "icon" })}
+        >
+          <IconGitHub width={18} height={18} />
+        </a>
         <IconButton
           size="sm"
           tone="surface"
