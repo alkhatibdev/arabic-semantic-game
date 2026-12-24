@@ -1,15 +1,18 @@
 <div align="center">
 
-<img src="web/app/opengraph-image.png" alt="مدار: guess the word from its meaning, on a map where guesses orbit a secret word at the centre" width="640">
+<a href="https://madar.alkhatib.dev"><img src="web/app/opengraph-image.png" alt="مدار: guess the word from its meaning, on a map where guesses orbit a secret word at the centre" width="640"></a>
 
 # مدار · Madar
 
 **An open-source Arabic word game exploring semantic similarity and sentence embeddings.**
 
+**[Play it at madar.alkhatib.dev](https://madar.alkhatib.dev)**
+
 Guess the secret word. Every guess is scored by how close its meaning is to the target, not by matching letters.
 
 Powered by an Arabic sentence-embedding model, the game explores how machines represent and compare meaning in Arabic. A guess like `طبيب` (doctor) can score well against `مستشفى` (hospital), even though the two words share no letters.
 
+[![Live demo](https://img.shields.io/badge/Live%20demo-madar.alkhatib.dev-D4A017.svg)](https://madar.alkhatib.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![API: FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg)](api/)
 [![Web: Next.js](https://img.shields.io/badge/Web-Next.js%2016-black.svg)](web/)
@@ -26,9 +29,7 @@ Everyone gets the same secret word each day. Players submit guesses and receive 
 
 Each guess appears as a planet on a map of meaning. The closer its meaning to the secret word, the nearer it orbits the centre and the warmer its colour: cold blue far out, orange and gold close in.
 
-Unlike traditional word games that rely on spelling, letter positions, or shared characters, this game uses **semantic similarity**. Two words can be closely related even when their written forms are completely different.
-
-The project is also an exploration of Arabic NLP: taking sentence embeddings and applying them to an interactive, accessible experience for Arabic speakers.
+The official game runs at [madar.alkhatib.dev](https://madar.alkhatib.dev), with a new word every day.
 
 ## See it in action
 
@@ -70,7 +71,7 @@ The scoring implementation and transformation are documented in [docs/scoring.md
 | Backend API | Python, FastAPI |
 | Semantic embeddings | Sentence Transformers, Silma Embedding |
 | Database | PostgreSQL |
-| Caching and rate limiting | Redis |
+| Rate limiting | Redis |
 | Frontend | Next.js 16, React |
 | Styling | Tailwind CSS v4 |
 | Language support | Arabic, RTL layout |
@@ -165,33 +166,9 @@ npm run dev
 
 ## Configuration
 
-Both services read environment variables from their respective env files.
+With Docker Compose, every setting lives in `.env` at the repository root; [`.env.example`](.env.example) describes each one. Without Docker, the API reads `api/.env` and the web app reads `web/.env.local`.
 
-Full reference: [docs/configuration.md](docs/configuration.md).
-
-**`api/.env`**
-
-The only required value is `DATABASE_URL`.
-
-| Variable | Default | Description |
-|---|---|---|
-| `DATABASE_URL` | None | **Required.** PostgreSQL connection string, e.g. `postgresql+asyncpg://user:pass@host:5432/db` |
-| `CORS_ORIGINS` | `["http://localhost:3000"]` | JSON array of allowed frontend origins |
-| `ML_MODEL_NAME` | `silma-ai/silma-embedding-matryoshka-v0.1` | Sentence-transformers model |
-| `WORD_POOL_FILE` | `data/word-pool.json` | The word pool each date's word is drawn from |
-| `MAX_HINTS_PER_USER` | `3` | Hints a player may reveal per game |
-| `HINT_LLM_ENABLED` | `false` | Write missing hints with an LLM ([setup and risks](docs/hints.md)) |
-| `RATE_LIMIT_ENABLED` | `true` | Whether Redis-based rate limiting is enabled |
-| `RATE_LIMIT_STORAGE_URI` | `redis://localhost:6379` | Redis connection URI |
-| `SENTRY_DSN` | Empty | Error tracking; disabled when unset |
-
-**`web/.env.local`**
-
-| Variable | Default | Description |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Backend base URL |
-| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical and Open Graph URLs |
-| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Empty | Google Analytics; disabled when unset |
+Every variable and its default: [docs/configuration.md](docs/configuration.md).
 
 ## Arabic word data
 
@@ -199,7 +176,7 @@ Every daily word comes from one public file, [`api/data/word-pool.json`](api/dat
 
 No word is tied to a date ahead of time. A date's word is drawn from the pool the first time anyone opens that date, and every later player gets the same one. Until then it does not exist anywhere, so publishing the pool reveals no answers, and anyone can add words with a pull request.
 
-No word repeats until the whole pool has been used. The pool currently holds a small set of starter words, so it needs contributors. Hints are kept out of the repository, because a public hint could be searched for to find its word ([how hints work](docs/hints.md)).
+No word repeats until the whole pool has been used. The pool holds 365 words, a year of daily games, and new words are always welcome. Hints are kept out of the repository, because a public hint could be searched for to find its word ([how hints work](docs/hints.md)).
 
 How it works: [docs/word-pool.md](docs/word-pool.md).
 
