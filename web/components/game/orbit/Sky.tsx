@@ -2,15 +2,12 @@
 
 import { motion } from "framer-motion";
 import { ENTRANCE, SPRING, stagger } from "@/lib/motion";
-import { BAND_RINGS, ZONE_LABELS, type Orbit } from "@/lib/orbit";
+import { BAND_RINGS, ZONE_LABELS, ZONE_NAME, ZONE_NAMES_MIN_RADIUS, type Orbit } from "@/lib/orbit";
 import { BAND_STROKE } from "../bandStyles";
 import { STARS, STAR_TILE } from "./stars";
 
 /** The sky's glow reaches this many outer-ring radii from the centre. */
 const GLOW_REACH = 2.07;
-
-/** Zone names need this much radius (px) to fit between the rings. */
-const ZONE_NAMES_MIN_RADIUS = 130;
 
 /**
  * Rings from the centre outwards. Each band boundary takes the colour of the
@@ -103,7 +100,7 @@ function ZoneNames({ orbit, scale }: { orbit: Orbit; scale: number }) {
   return (
     <motion.g
       className="fill-muted"
-      fontSize={12 * scale}
+      fontSize={ZONE_NAME.fontSize * scale}
       fontWeight={500}
       textAnchor="middle"
       initial={{ opacity: 0 }}

@@ -71,6 +71,30 @@ export const ZONE_LABELS: { band: BandId; label: string; fraction: number }[] = 
   })
 );
 
+/** Zone names are only written when the outer ring has at least this radius (px). */
+export const ZONE_NAMES_MIN_RADIUS = 130;
+
+/** Zone name size at scale 1. The width is estimated from the text, generously. */
+export const ZONE_NAME = { fontSize: 12, height: 16, charWidth: 6.2 };
+
+/**
+ * The boxes the zone names cover, centred on the vertical through the centre.
+ * Empty when the map is too small for them to be written.
+ */
+export function zoneNameBoxes(orbit: Orbit, scale: number): Rect[] {
+  if (orbit.radius < ZONE_NAMES_MIN_RADIUS) return [];
+  const height = ZONE_NAME.height * scale;
+  return ZONE_LABELS.map((zone) => {
+    const width = zone.label.length * ZONE_NAME.charWidth * scale;
+    return {
+      x: orbit.cx - width / 2,
+      y: orbit.cy - zone.fraction * orbit.radius - height / 2,
+      width,
+      height,
+    };
+  });
+}
+
 /** Centres the map in the stage, keeping `padding` clear around the outer ring. */
 export function fitOrbit(stage: Rect, padding: number, maxRadius = Infinity): Orbit {
   return {
@@ -256,9 +280,23 @@ function shortestTurn(from: number, to: number): number {
 }
 
 /**
+ * The guesses that came closer than every guess before them, in the order
+ * they were made: the route the player took towards the word.
+ */
+export function bestSoFar<T extends { score: number }>(planets: T[]): T[] {
+  let best = -Infinity;
+  return planets.filter((planet) => {
+    if (planet.score <= best) return false;
+    best = planet.score;
+    return true;
+  });
+}
+
+/**
  * Gives labels to as many planets as fit, nearest guesses first, each on the
- * first side where it neither leaves `bounds` nor covers another label, a dot
- * or the centre marker. Mutates the planets it was handed (they are new).
+ * first side where it neither leaves `bounds` nor covers another label, a dot,
+ * the centre marker or a zone name. Mutates the planets it was handed (they
+ * are new).
  */
 function placeLabels(planets: Planet[], orbit: Orbit, options: LayoutOptions) {
   const { scale, bounds, highlightId, maxLabels } = options;
@@ -269,7 +307,7 @@ function placeLabels(planets: Planet[], orbit: Orbit, options: LayoutOptions) {
     width: options.centerClearance.x * 2,
     height: options.centerClearance.y * 2,
   };
-  const taken: Rect[] = [center];
+  const taken: Rect[] = [center, ...zoneNameBoxes(orbit, scale)];
 
   const queue = [...planets].sort(
     (a, b) => Number(b.id === highlightId) - Number(a.id === highlightId) || b.score - a.score

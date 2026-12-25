@@ -5,12 +5,15 @@ import {
   LABEL,
   FLIGHT_START,
   ZONE_LABELS,
+  ZONE_NAMES_MIN_RADIUS,
+  bestSoFar,
   fitOrbit,
   flightOffset,
   labelBox,
   layoutPlanets,
   orbitFraction,
   seedFromDate,
+  zoneNameBoxes,
   type LayoutOptions,
   type Planet,
   type Rect,
@@ -126,6 +129,8 @@ describe("layoutPlanets", () => {
   });
 
   it("falls back to a corner over the planet when no plain side has room", () => {
+    // A map too small for zone names, so only the bounds decide the side.
+    const orbit = { ...fitOrbit(stage, 14), radius: ZONE_NAMES_MIN_RADIUS - 1 };
     const [free] = layoutPlanets(guesses.slice(0, 1), orbit, options);
     const width = labelWidth(free);
     const reach = free.dotRadius + LABEL.gap;
@@ -157,6 +162,49 @@ describe("layoutPlanets", () => {
       expect(overlaps(box, centre)).toBe(false);
     }
     boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)));
+  });
+
+  it("keeps labels off the zone names", () => {
+    // Enough guesses, at every distance, that some land beside the names.
+    const many = Array.from({ length: 40 }, (_, i) => ({
+      id: i + 1,
+      word: "كلمة",
+      score: 30 + ((i * 37) % 55),
+    }));
+    const names = zoneNameBoxes(orbit, 1);
+    expect(names).toHaveLength(ZONE_LABELS.length);
+
+    const boxes = layoutPlanets(many, orbit, { ...options, maxLabels: 40 })
+      .filter((planet) => planet.label)
+      .map(boxOf);
+    for (const box of boxes) {
+      for (const name of names) expect(overlaps(box, name)).toBe(false);
+    }
+  });
+});
+
+describe("zoneNameBoxes", () => {
+  it("centres each name on the vertical through the centre, at its zone's radius", () => {
+    const orbit = { cx: 200, cy: 300, radius: 150 };
+    zoneNameBoxes(orbit, 1).forEach((box, i) => {
+      expect(box.x + box.width / 2).toBeCloseTo(orbit.cx, 6);
+      expect(box.y + box.height / 2).toBeCloseTo(orbit.cy - ZONE_LABELS[i].fraction * 150, 6);
+    });
+  });
+
+  it("is empty when the map is too small for names", () => {
+    expect(zoneNameBoxes({ cx: 0, cy: 0, radius: ZONE_NAMES_MIN_RADIUS - 1 }, 1)).toEqual([]);
+  });
+});
+
+describe("bestSoFar", () => {
+  it("keeps each guess that beat every guess before it, in order", () => {
+    const scores = [37, 61, 45, 61, 70, 52, 86, 80].map((score) => ({ score }));
+    expect(bestSoFar(scores).map((step) => step.score)).toEqual([37, 61, 70, 86]);
+  });
+
+  it("is empty without guesses", () => {
+    expect(bestSoFar([])).toEqual([]);
   });
 });
 
