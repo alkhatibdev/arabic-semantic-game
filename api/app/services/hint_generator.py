@@ -40,6 +40,9 @@ ATTEMPTS = 2
 PROVIDER_COOLDOWN_SECONDS = 30
 WORD_COOLDOWN_SECONDS = 300
 
+# How much of a provider's error reply goes into the log.
+MAX_LOGGED_ERROR = 300
+
 # Arabic letters and diacritics, digits, spaces and ordinary punctuation. An
 # allowlist, because a Latin transliteration or translation, a lookalike
 # Persian letter or an invisible character can all smuggle the answer through.
@@ -53,6 +56,18 @@ _PREFIXES = ("", *"وفبكلس", "ال", "وال", "فال", "بال", "كال"
 _SUFFIXES = ("", *"هكي", "ها", "هم", "هن", "هما", "كم", "نا", "ان", "ين", "ون", "ات")
 
 _SPELLINGS = str.maketrans("أإآؤئى", "اااءءي")
+
+
+def provider_error(response: httpx.Response) -> str:
+    """
+    The provider's own explanation of a failed call, safe to log: on one line,
+    cut short, and with the API key blanked out in case the reply quotes it.
+    """
+    text = " ".join(response.text.split())
+    key = settings.HINT_LLM_API_KEY.get_secret_value().strip()
+    if key:
+        text = text.replace(key, "<key>")
+    return text[:MAX_LOGGED_ERROR]
 
 
 class HintUnavailable(Exception):
@@ -170,11 +185,14 @@ class HintGenerator:
                 TypeError,
             ) as e:
                 self._provider_retry_at = time.monotonic() + PROVIDER_COOLDOWN_SECONDS
-                # Not the message, and `from None`: a malformed API key is quoted
-                # in full by the error it causes, which would put it in the log
-                # and in Sentry.
-                status = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else ""
-                logger.warning("Hint provider failed: %s %s", type(e).__name__, status)
+                # Not the exception's message, and `from None`: a malformed API
+                # key is quoted in full by the error it causes, which would put
+                # it in the log and in Sentry. The provider's reply is logged,
+                # with the key blanked: it is the only place that says why.
+                detail = ""
+                if isinstance(e, httpx.HTTPStatusError):
+                    detail = f"{e.response.status_code} {provider_error(e.response)}"
+                logger.warning("Hint provider failed: %s %s", type(e).__name__, detail)
                 raise HintUnavailable("the provider failed") from None
 
             hint = reply.strip().strip("\"'«»").strip()

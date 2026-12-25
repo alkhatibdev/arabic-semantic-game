@@ -246,6 +246,26 @@ async def test_a_malformed_key_is_not_leaked_by_its_own_error(llm, caplog):
     assert excinfo.value.__cause__ is None and excinfo.value.__suppress_context__
 
 
+async def test_the_providers_reason_for_a_failure_is_logged(llm, caplog):
+    overloaded = {
+        "error": {"code": 503, "message": "The model is overloaded.", "status": "UNAVAILABLE"}
+    }
+    llm.replies = [httpx.Response(503, json=overloaded)]
+    with pytest.raises(HintUnavailable):
+        await llm.generator.generate("كتاب", [])
+    assert "503" in caplog.text
+    assert "The model is overloaded." in caplog.text
+    assert "UNAVAILABLE" in caplog.text
+
+
+async def test_a_reply_quoting_the_key_is_logged_without_it(llm, caplog):
+    llm.replies = [httpx.Response(401, text="Incorrect API key provided: s3cret")]
+    with pytest.raises(HintUnavailable):
+        await llm.generator.generate("كتاب", [])
+    assert "s3cret" not in caplog.text
+    assert "Incorrect API key provided: <key>" in caplog.text
+
+
 async def test_redirects_are_not_followed(llm):
     """Following one could hand the API key to another host."""
     llm.replies = [httpx.Response(307, headers={"location": "https://elsewhere.test/"}), GOOD]
