@@ -1,16 +1,32 @@
 /**
  * The text a player shares after finding the word. It never contains the word
- * itself: only the game number, the effort, and the scores along the way.
+ * itself: only the game number, the effort, and one marker per guess for how
+ * close it came.
  *
  *   مدار #1
  *   وصلت إلى المركز في 6 محاولات، بتلميح واحد
- *   37 · 61 · 60 · 71 · 72 · 100
+ *   🔵🔵🔵🟠🟡☀️
  */
 import { attemptsLabel, hintsUsedLabel } from "./arabic";
+import { getBand, type BandId } from "./proximity";
 import { SITE_NAME } from "./site";
 
-/** Longer games share only their last scores, so the message stays short. */
-export const MAX_JOURNEY_STEPS = 8;
+/** Longer games share only their last guesses, so the message stays short. */
+export const MAX_JOURNEY_STEPS = 12;
+
+/**
+ * One marker per band, read the way the help screen reads the map: blue is
+ * cold and far, orange then gold warm and close, and the sun is the word. An
+ * emoji has only one blue, so the three blue bands share it.
+ */
+export const BAND_MARKER: Record<BandId, string> = {
+  far: "🔵",
+  distant: "🔵",
+  orbit: "🔵",
+  near: "🟠",
+  close: "🟡",
+  center: "☀️",
+};
 
 export interface ShareInput {
   gameNumber: number;
@@ -20,14 +36,9 @@ export interface ShareInput {
   scores: number[];
 }
 
-/** Whole numbers; only the word itself reaches 100. */
-function roundScore(score: number): string {
-  return score >= 100 ? "100" : String(Math.min(99, Math.round(score)));
-}
-
 export function buildShareText({ gameNumber, attempts, hintsUsed, scores }: ShareInput): string {
-  const steps = scores.slice(-MAX_JOURNEY_STEPS).map(roundScore);
-  const journey = (scores.length > MAX_JOURNEY_STEPS ? "… " : "") + steps.join(" · ");
+  const steps = scores.slice(-MAX_JOURNEY_STEPS).map((score) => BAND_MARKER[getBand(score).id]);
+  const journey = (scores.length > MAX_JOURNEY_STEPS ? "… " : "") + steps.join("");
 
   return [
     `${SITE_NAME} #${gameNumber}`,
