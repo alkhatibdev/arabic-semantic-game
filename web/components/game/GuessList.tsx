@@ -6,10 +6,11 @@ import { cx } from "@/lib/cx";
 import { sortGuesses, type GuessOrder } from "@/lib/game";
 import type { Guess } from "@/types/game";
 import { GuessRow } from "./GuessRow";
+import { copy } from "@/lib/copy";
 
 const ORDERS: { id: GuessOrder; label: string }[] = [
-  { id: "closest", label: "الأقرب" },
-  { id: "latest", label: "الأحدث" },
+  { id: "closest", label: copy.guesses.closest },
+  { id: "latest", label: copy.guesses.latest },
 ];
 
 interface GuessListProps {
@@ -40,7 +41,7 @@ export function GuessList({ guesses, latestId, title, className }: GuessListProp
         {title && <h2 className="text-base font-bold">{title}</h2>}
         <div
           role="group"
-          aria-label="ترتيب التخمينات"
+          aria-label={copy.guesses.order}
           className="relative ms-auto grid grid-cols-2 rounded-xl border-2 border-ink bg-sky p-0.5"
         >
           {/* The pill behind the chosen option: one column wide, sliding to the second. */}
@@ -69,9 +70,7 @@ export function GuessList({ guesses, latestId, title, className }: GuessListProp
       </div>
 
       {sorted.length === 0 ? (
-        <p className="px-2 py-6 text-center text-sm text-muted">
-          تظهر تخميناتك هنا، مرتّبة من الأقرب إلى الأبعد.
-        </p>
+        <p className="px-2 py-6 text-center text-sm text-muted">{copy.guesses.empty}</p>
       ) : (
         <motion.ol
           layoutScroll

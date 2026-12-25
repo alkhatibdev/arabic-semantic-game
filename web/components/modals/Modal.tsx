@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { IconButton } from "@/components/ui/Button";
 import { IconClose } from "@/components/ui/icons";
 import { cx } from "@/lib/cx";
+import { copy } from "@/lib/copy";
 
 interface ModalProps {
   /** Shown at the top, and the name screen readers announce on open. */
@@ -96,7 +97,7 @@ export function Modal({ title, icon, onClose, children, className }: ModalProps)
             {title}
             {icon && <span aria-hidden="true">{icon}</span>}
           </h2>
-          <IconButton label="إغلاق" onClick={onClose}>
+          <IconButton label={copy.common.close} onClick={onClose}>
             <IconClose width={18} height={18} />
           </IconButton>
         </div>

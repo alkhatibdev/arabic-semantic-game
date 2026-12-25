@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { cx } from "@/lib/cx";
 import { IconAlert, IconCheck, IconClose } from "./icons";
+import { copy } from "@/lib/copy";
 
 export type ToastType = "success" | "info" | "error" | "warning" | "default";
 
@@ -60,7 +61,7 @@ export function Toast({ id, message, type = "default", duration = 3000, onClose 
         type="button"
         onClick={() => onClose(id)}
         className="flex size-9 shrink-0 items-center justify-center rounded-full text-placeholder hover:text-ink"
-        aria-label="إغلاق"
+        aria-label={copy.common.close}
       >
         <IconClose width={16} height={16} />
       </button>

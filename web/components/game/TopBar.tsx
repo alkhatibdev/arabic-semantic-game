@@ -5,9 +5,10 @@ import { IconButton, raisedClass } from "@/components/ui/Button";
 import { IconGitHub } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/Logo";
 import { TWEEN } from "@/lib/motion";
-import { SITE_NAME, SOURCE_URL } from "@/lib/site";
+import { SOURCE_URL } from "@/lib/site";
 import { formatChallengeDate } from "@/lib/utils";
 import { DateNav } from "./DateNav";
+import { copy } from "@/lib/copy";
 
 interface TopBarProps {
   date: string;
@@ -29,9 +30,7 @@ export function TopBar({ date, gameNumber, onShowHelp }: TopBarProps) {
       transition={{ ...TWEEN.fade, duration: 0.4 }}
       className="flex shrink-0 items-start justify-between gap-3 ps-5 pe-4 pt-[max(10px,env(safe-area-inset-top))] pb-2 lg:h-[76px] lg:items-center lg:px-8 lg:py-0"
     >
-      <h1 className="sr-only">
-        {SITE_NAME}: التحدي #{gameNumber}، {formatChallengeDate(date)}
-      </h1>
+      <h1 className="sr-only">{copy.header.heading(gameNumber, formatChallengeDate(date))}</h1>
 
       <div className="flex flex-col items-start gap-2 lg:flex-row lg:items-center lg:gap-5">
         <Logo />
@@ -51,8 +50,8 @@ export function TopBar({ date, gameNumber, onShowHelp }: TopBarProps) {
           href={SOURCE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="الشيفرة المصدرية على GitHub"
-          title="الشيفرة المصدرية على GitHub"
+          aria-label={copy.header.source}
+          title={copy.header.source}
           className={raisedClass({ tone: "surface", size: "sm", shape: "icon" })}
         >
           <IconGitHub width={18} height={18} />
@@ -60,7 +59,7 @@ export function TopBar({ date, gameNumber, onShowHelp }: TopBarProps) {
         <IconButton
           size="sm"
           tone="surface"
-          label="كيف تلعب"
+          label={copy.help.title}
           onClick={onShowHelp}
           className="text-lg"
         >

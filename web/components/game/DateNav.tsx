@@ -4,6 +4,7 @@ import { IconChevronLeft, IconChevronRight } from "@/components/ui/icons";
 import { cx } from "@/lib/cx";
 import { challengeHref } from "@/lib/routes";
 import { formatChallengeDate, getTodayDate, shiftDateUTC } from "@/lib/utils";
+import { copy } from "@/lib/copy";
 
 interface DateNavProps {
   date: string;
@@ -21,17 +22,17 @@ export function DateNav({ date, gameNumber }: DateNavProps) {
 
   return (
     <nav
-      aria-label="التحديات اليومية"
+      aria-label={copy.days.nav}
       className="flex h-8 items-center rounded-full border-2 border-ink bg-surface shadow-ledge-sm"
     >
-      <StepLink date={previous} label="التحدي السابق">
+      <StepLink date={previous} label={copy.days.previous}>
         <IconChevronRight width={16} height={16} />
       </StepLink>
       <span className="px-1 text-[13px] font-semibold whitespace-nowrap tabular-nums">
         <span className="hidden text-muted min-[400px]:inline">#{gameNumber} · </span>
         {formatChallengeDate(date)}
       </span>
-      <StepLink date={next} label="التحدي التالي">
+      <StepLink date={next} label={copy.days.next}>
         <IconChevronLeft width={16} height={16} />
       </StepLink>
     </nav>

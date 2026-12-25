@@ -16,6 +16,7 @@ import { OrbitPlanet } from "./OrbitPlanet";
 import { PlanetFlight, type FlightTarget } from "./PlanetFlight";
 import { PlanetLabel } from "./PlanetLabel";
 import { Sky } from "./Sky";
+import { copy } from "@/lib/copy";
 
 /** At or above this width (px) the map is drawn larger, as on a desktop. */
 const WIDE_SCREEN = 1024;
@@ -219,7 +220,8 @@ function describeMap(guesses: Guess[], outcome: Outcome, targetWord?: string): s
     .map(
       (g) => `${g.word} ${formatScore(g.similarity_score)} ${getBand(g.similarity_score).label}`
     );
-  const centre = outcome === "playing" ? "" : `في المركز الكلمة السرية: ${targetWord}. `;
-  const rest = closest.length ? `أقرب التخمينات: ${closest.join("، ")}` : "لا تخمينات بعد";
-  return `خريطة المعنى. ${centre}${rest}`;
+  const { map } = copy;
+  const word = outcome !== "playing" && targetWord ? [map.word(targetWord)] : [];
+  const rest = closest.length ? map.closest(closest.join("، ")) : map.empty;
+  return [map.label, ...word, rest].join(" ");
 }

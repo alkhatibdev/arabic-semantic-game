@@ -1,44 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { attemptsLabel, daysLabel, hintsLeftLabel, hintsUsedLabel } from "./arabic";
+import { attemptsLabel, daysLabel, hintsLeftLabel, hintsUsedLabel, plural } from "./arabic";
+import { copy } from "./copy";
 
-describe("Arabic counted nouns", () => {
+// The words are copy and can change; these tests check which form a number takes.
+const FORMS = {
+  zero: "zero {n}",
+  one: "one {n}",
+  two: "two {n}",
+  few: "few {n}",
+  many: "many {n}",
+  other: "other {n}",
+};
+
+describe("plural", () => {
   it.each([
-    [1, "محاولة واحدة"],
-    [2, "محاولتين"],
-    [3, "3 محاولات"],
-    [10, "10 محاولات"],
-    [11, "11 محاولة"],
-    [100, "100 محاولة"],
-  ])("attemptsLabel(%d) is %s", (count, label) => {
-    expect(attemptsLabel(count)).toBe(label);
+    [0, "zero 0"],
+    [1, "one 1"],
+    [2, "two 2"],
+    [3, "few 3"],
+    [10, "few 10"],
+    [11, "many 11"],
+    [99, "many 99"],
+    [100, "other 100"],
+    [103, "few 103"],
+  ])("%d takes the form %s", (count, form) => {
+    expect(plural(count, FORMS)).toBe(form);
   });
 
-  it.each([
-    [0, "لا تلميحات متبقية"],
-    [1, "تلميح واحد متبقٍ"],
-    [2, "تلميحان متبقيان"],
-    [3, "3 تلميحات متبقية"],
-    [11, "11 تلميحاً متبقياً"],
-  ])("hintsLeftLabel(%d) is %s", (count, label) => {
-    expect(hintsLeftLabel(count)).toBe(label);
+  it("falls back to other for a form the words leave out", () => {
+    expect(plural(11, { one: "one", other: "{n} other" })).toBe("11 other");
   });
+});
 
-  it.each([
-    [0, "دون تلميحات"],
-    [1, "بتلميح واحد"],
-    [2, "بتلميحين"],
-    [3, "بـ3 تلميحات"],
-  ])("hintsUsedLabel(%d) is %s", (count, label) => {
-    expect(hintsUsedLabel(count)).toBe(label);
-  });
-
-  it.each([
-    [1, "يوم واحد"],
-    [2, "يومان"],
-    [3, "3 أيام"],
-    [11, "11 يوماً"],
-    [100, "100 يوم"],
-  ])("daysLabel(%d) is %s", (count, label) => {
-    expect(daysLabel(count)).toBe(label);
+describe("counted words", () => {
+  it.each([0, 1, 2, 3, 11, 100])("take their words from the copy file (%d)", (count) => {
+    expect(attemptsLabel(count)).toBe(plural(count, copy.counts.attempts));
+    expect(hintsLeftLabel(count)).toBe(plural(count, copy.counts.hintsLeft));
+    expect(hintsUsedLabel(count)).toBe(plural(count, copy.counts.hintsUsed));
+    expect(daysLabel(count)).toBe(plural(count, copy.counts.days));
   });
 });

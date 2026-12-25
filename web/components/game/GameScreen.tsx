@@ -26,6 +26,7 @@ import { ResultCard } from "./ResultCard";
 import { ScoreSummary } from "./ScoreSummary";
 import { SidePanel } from "./SidePanel";
 import { TopBar } from "./TopBar";
+import { copy } from "@/lib/copy";
 
 type Dialog = "help" | "hints" | "guesses" | "give-up";
 
@@ -216,11 +217,11 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
 
 function announce(view: GameView): string {
   if (view.outcome === "won") {
-    return `أحسنت! الكلمة هي ${view.targetWord}، وجدتها في ${attemptsLabel(view.attempts)}.`;
+    return copy.announce.won(view.targetWord ?? "", attemptsLabel(view.attempts));
   }
-  if (view.outcome === "gave_up") return `الكلمة السرية: ${view.targetWord}.`;
+  if (view.outcome === "gave_up") return copy.announce.gaveUp(view.targetWord ?? "");
   if (!view.latest) return "";
 
   const score = view.latest.similarity_score;
-  return `${view.latest.word}: ${formatScore(score)}، ${getBand(score).label}.`;
+  return copy.announce.guess(view.latest.word, formatScore(score), getBand(score).label);
 }

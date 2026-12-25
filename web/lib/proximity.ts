@@ -7,11 +7,13 @@
  * app/globals.css; components/game/bandStyles.ts maps each band to them.
  */
 
+import { copy } from "./copy";
+
 export type BandId = "far" | "distant" | "orbit" | "near" | "close" | "center";
 
 export interface Band {
   id: BandId;
-  /** Arabic name shown on chips and on the map. */
+  /** Name shown on chips and on the map, from lib/copy.ts. */
   label: string;
   /** Lowest score that falls in this band, inclusive. */
   min: number;
@@ -19,12 +21,12 @@ export interface Band {
 
 /** Nearest first: a score belongs to the first band whose `min` it reaches. */
 export const BANDS: readonly Band[] = [
-  { id: "center", label: "المركز", min: 100 },
-  { id: "close", label: "قريب جداً", min: 85 },
-  { id: "near", label: "قريب", min: 70 },
-  { id: "orbit", label: "في المدار", min: 55 },
-  { id: "distant", label: "بعيد", min: 40 },
-  { id: "far", label: "بعيد جداً", min: 0 },
+  { id: "center", label: copy.bands.center, min: 100 },
+  { id: "close", label: copy.bands.close, min: 85 },
+  { id: "near", label: copy.bands.near, min: 70 },
+  { id: "orbit", label: copy.bands.orbit, min: 55 },
+  { id: "distant", label: copy.bands.distant, min: 40 },
+  { id: "far", label: copy.bands.far, min: 0 },
 ];
 
 export function getBand(score: number): Band {

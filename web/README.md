@@ -37,6 +37,7 @@ components/
 hooks/                  useGame (a game's state and API calls), useStreak, layout, clock, tweens
 lib/                    plain logic, no React; each file's tests sit beside it
 ├── api.ts              the only place that talks to the backend
+├── copy.ts             every word the site shows, grouped by screen
 ├── game.ts             outcome, sorting and summary of a game
 ├── proximity.ts        score bands and the proximity scale
 ├── orbit.ts            map geometry: rings, planet positions, label placement, flights
@@ -53,6 +54,10 @@ types/                  API response shapes
 - **Logic lives in `lib/` and `hooks/`.** Components render and wire up
   events. Anything worth testing belongs in `lib/` as a plain function, next to
   its `*.test.ts`.
+- **Every word players read is in `lib/copy.ts`**, grouped by screen, with
+  counted words ("3 محاولات", "11 محاولة") under `counts`. Components never
+  hold text of their own, so changing the wording means editing that one file.
+  Tests check which line is used, not its wording.
 - **Design tokens are in `app/globals.css`**: the sky, surfaces, ink, paper,
   lapis and gold, the five proximity bands, and the ledge shadow. Tailwind v4 is
   configured from CSS; there is no `tailwind.config.ts`.

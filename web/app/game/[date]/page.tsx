@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { GameBoard } from "@/components/game/GameBoard";
 import { getChallenge } from "@/lib/api";
 import { formatChallengeDate } from "@/lib/utils";
+import { copy } from "@/lib/copy";
 
 type Props = {
   params: Promise<{ date: string }>;
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     const challenge = await getChallenge(date);
     if (challenge.has_challenge) {
-      return { title: `التحدي #${challenge.game_number} · ${formatChallengeDate(date)}` };
+      return { title: copy.site.gameTitle(challenge.game_number, formatChallengeDate(date)) };
     }
   } catch {
     // The API is unreachable, or the date is not a date: keep the default title.

@@ -12,6 +12,7 @@ import { GuessList } from "./GuessList";
 import { HintsCard } from "./HintsCard";
 import { ResultCard } from "./ResultCard";
 import { ScoreSummary } from "./ScoreSummary";
+import { copy } from "@/lib/copy";
 
 interface SidePanelProps {
   view: GameView;
@@ -46,7 +47,7 @@ export function SidePanel({
   const playing = view.outcome === "playing";
 
   return (
-    <aside aria-label="تفاصيل التحدي" className={cx("flex-col gap-4", className)}>
+    <aside aria-label={copy.common.details} className={cx("flex-col gap-4", className)}>
       <Card {...rise(stagger(0, ENTRANCE.panels))} className="px-5 py-4">
         <ScoreSummary view={view} />
       </Card>
@@ -77,7 +78,7 @@ export function SidePanel({
         <GuessList
           guesses={view.guesses}
           latestId={playing ? view.latest?.id : undefined}
-          title={`التخمينات · ${view.attempts}`}
+          title={copy.guesses.title(view.attempts)}
         />
       </Card>
 
@@ -85,7 +86,7 @@ export function SidePanel({
         <motion.div {...rise(stagger(3, ENTRANCE.panels))} className="self-end">
           <TextButton onClick={onGiveUp} className="text-sm">
             <IconFlag width={16} height={16} />
-            استسلام
+            {copy.giveUp.button}
           </TextButton>
         </motion.div>
       )}

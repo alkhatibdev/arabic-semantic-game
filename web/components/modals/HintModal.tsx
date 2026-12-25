@@ -2,6 +2,7 @@ import { HintList } from "@/components/game/HintList";
 import { HintRequest } from "@/components/game/HintRequest";
 import type { WodHint } from "@/types/game";
 import { Modal } from "./Modal";
+import { copy } from "@/lib/copy";
 
 interface HintModalProps {
   hints: WodHint[];
@@ -22,13 +23,9 @@ export function HintModal({
   onClose,
 }: HintModalProps) {
   return (
-    <Modal title={`التلميحات · ${hints.length} من ${maxHints}`} onClose={onClose}>
+    <Modal title={copy.hints.modalTitle(hints.length, maxHints)} onClose={onClose}>
       <div className="flex flex-col gap-4" aria-live="polite">
-        {hints.length === 0 && (
-          <p className="text-[15px] text-muted">
-            كل تلميح يكشف شيئاً عن معنى الكلمة السرية دون أن يذكرها.
-          </p>
-        )}
+        {hints.length === 0 && <p className="text-[15px] text-muted">{copy.hints.intro}</p>}
         <HintList hints={hints} />
         <HintRequest
           used={hints.length}

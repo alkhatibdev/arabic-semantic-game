@@ -6,6 +6,7 @@ import { IconChevronLeft, IconClock } from "@/components/ui/icons";
 import { useNow } from "@/hooks/useNow";
 import { cx } from "@/lib/cx";
 import { formatCountdown, getTodayDate, msUntilNextChallenge } from "@/lib/utils";
+import { copy } from "@/lib/copy";
 
 /**
  * When the next word arrives. On an earlier day's challenge, or once midnight
@@ -18,7 +19,7 @@ export function NextChallenge({ date }: { date: string }) {
   if (getTodayDate(now) > date) {
     return (
       <Link href="/" className={cx(raisedClass(), "my-3 w-full")}>
-        العب تحدي اليوم
+        {copy.days.playToday}
         <IconChevronLeft width={18} height={18} />
       </Link>
     );
@@ -28,7 +29,7 @@ export function NextChallenge({ date }: { date: string }) {
     <div className="flex min-h-11 items-center justify-between gap-3">
       <span className="flex items-center gap-1.5 text-sm text-muted">
         <IconClock width={16} height={16} />
-        التحدي القادم بعد
+        {copy.days.nextIn}
       </span>
       <span dir="ltr" className="text-lg font-bold tabular-nums">
         {formatCountdown(msUntilNextChallenge(now))}

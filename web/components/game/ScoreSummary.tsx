@@ -9,6 +9,7 @@ import { pop, rise } from "@/lib/motion";
 import { formatScore, getBand } from "@/lib/proximity";
 import { BandChip } from "./BandChip";
 import { ProximityMeter } from "./ProximityMeter";
+import { copy } from "@/lib/copy";
 
 /**
  * The headline numbers: the best score so far (or the word, once the game is
@@ -24,7 +25,7 @@ export function ScoreSummary({ view, className }: { view: GameView; className?: 
       <div className="flex items-end justify-between gap-4">
         <Headline view={view} />
         <div className="flex flex-col items-center gap-0.5 pb-1.5">
-          <span className="text-xs font-medium text-muted">التخمينات</span>
+          <span className="text-xs font-medium text-muted">{copy.summary.guesses}</span>
           <RollingNumber
             value={view.attempts}
             className="text-[26px] leading-tight font-bold tabular-nums"
@@ -38,13 +39,13 @@ export function ScoreSummary({ view, className }: { view: GameView; className?: 
 
 function Headline({ view }: { view: GameView }) {
   if (view.outcome === "won" && view.targetWord) {
-    return <Stat label="وصلت إلى المركز" score={100} word={view.targetWord} />;
+    return <Stat label={copy.summary.won} score={100} word={view.targetWord} />;
   }
 
   if (view.outcome === "gave_up" && view.targetWord) {
     return (
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-xs font-medium text-muted">الكلمة السرية</span>
+        <span className="text-xs font-medium text-muted">{copy.summary.secretWord}</span>
         <motion.span {...rise()} className="truncate text-[34px] leading-tight font-bold">
           {view.targetWord}
         </motion.span>
@@ -55,7 +56,7 @@ function Headline({ view }: { view: GameView }) {
   if (view.closest) {
     return (
       <Stat
-        label="أقرب ما وصلت إليه"
+        label={copy.summary.closest}
         score={view.closest.similarity_score}
         word={view.closest.word}
       />
@@ -64,8 +65,8 @@ function Headline({ view }: { view: GameView }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-muted">لم تخمّن بعد</span>
-      <span className="text-lg font-semibold">اكتب أي كلمة لتبدأ</span>
+      <span className="text-xs font-medium text-muted">{copy.summary.emptyTitle}</span>
+      <span className="text-lg font-semibold">{copy.summary.emptyPrompt}</span>
     </div>
   );
 }

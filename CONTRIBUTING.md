@@ -7,6 +7,10 @@ for improvement. The lists below are where help goes furthest.
 
 - **Words.** The pool always needs more good Arabic words. See
   [Suggesting words](#suggesting-words).
+- **Wording.** Every sentence on the site is in
+  [`web/lib/copy.ts`](web/lib/copy.ts), grouped by screen. If a line reads
+  awkwardly or a clearer Arabic phrasing exists, a pull request that edits only
+  that file is welcome.
 - **Screenshots.** The README shows a game in progress on a phone and on a
   desktop; a win screen would round it out.
 - **Tests.** The API has unit and integration suites. The web app tests its

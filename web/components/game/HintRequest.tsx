@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { IconSpinner } from "@/components/ui/icons";
 import { TWEEN } from "@/lib/motion";
+import { copy } from "@/lib/copy";
 
 interface HintRequestProps {
   used: number;
@@ -26,13 +27,11 @@ export function HintRequest({ used, max, requesting, error, onRequest }: HintReq
   const step = remaining === 0 ? "done" : confirming ? "confirm" : "ask";
   let body;
   if (step === "done") {
-    body = <p className="text-sm text-muted">استخدمت كل التلميحات. الكلمة بانتظارك!</p>;
+    body = <p className="text-sm text-muted">{copy.hints.allUsed}</p>;
   } else if (step === "confirm") {
     body = (
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted">
-          تكشف التلميح {used + 1} من {max}؟ يظهر عدد التلميحات في النتيجة التي تشاركها.
-        </p>
+        <p className="text-sm text-muted">{copy.hints.confirm(used + 1, max)}</p>
         <div className="flex gap-2">
           <Button
             tone="gold"
@@ -42,10 +41,10 @@ export function HintRequest({ used, max, requesting, error, onRequest }: HintReq
               onRequest();
             }}
           >
-            اكشف التلميح
+            {copy.hints.reveal}
           </Button>
           <Button className="flex-1" onClick={() => setConfirming(false)}>
-            ليس الآن
+            {copy.hints.notNow}
           </Button>
         </div>
       </div>
@@ -56,13 +55,13 @@ export function HintRequest({ used, max, requesting, error, onRequest }: HintReq
         {requesting ? (
           <>
             <IconSpinner width={18} height={18} />
-            جارٍ تجهيز التلميح…
+            {copy.hints.loading}
           </>
         ) : (
           <>
-            اطلب تلميحاً
+            {copy.hints.request}
             <span className="rounded-full border-2 border-ink bg-coral px-2 text-xs leading-[18px] font-bold">
-              بقي {remaining}
+              {copy.hints.left(remaining)}
             </span>
           </>
         )}

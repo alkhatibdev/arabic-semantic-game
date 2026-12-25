@@ -1,6 +1,7 @@
 import { cx } from "@/lib/cx";
 import { SCALE_SEGMENTS, SCALE_START } from "@/lib/proximity";
 import { BAND_BG } from "./bandStyles";
+import { copy } from "@/lib/copy";
 
 // Five bands, then a narrower column for the sun.
 const COLUMNS = "grid grid-cols-[repeat(5,minmax(0,1fr))_44px] gap-x-0.5";
@@ -23,12 +24,12 @@ export function ProximityLegend({ className }: { className?: string }) {
           <li key={segment.band.id} className="flex flex-col">
             <span className="text-[11px] font-bold">{segment.band.label}</span>
             <span className="text-[10px] text-muted tabular-nums">
-              {segment.from === SCALE_START ? `أقل من ${segment.to}` : `${segment.from}+`}
+              {segment.from === SCALE_START ? copy.meter.below(segment.to) : `${segment.from}+`}
             </span>
           </li>
         ))}
         <li className="flex flex-col">
-          <span className="text-[11px] font-bold">المركز</span>
+          <span className="text-[11px] font-bold">{copy.bands.center}</span>
           <span className="text-[10px] text-muted tabular-nums">100</span>
         </li>
       </ul>

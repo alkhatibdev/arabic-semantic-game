@@ -8,7 +8,8 @@ import { cx } from "@/lib/cx";
 import { scoreOf, type GameView } from "@/lib/game";
 import { challengeHref } from "@/lib/routes";
 import { buildShareText } from "@/lib/share";
-import { shiftDateUTC } from "@/lib/utils";
+import { getTodayDate, shiftDateUTC } from "@/lib/utils";
+import { copy } from "@/lib/copy";
 
 interface ResultActionsProps {
   view: GameView;
@@ -28,6 +29,7 @@ export function ResultActions({ view, date, gameNumber, className }: ResultActio
   function handleShare() {
     const text = buildShareText({
       gameNumber,
+      today: date === getTodayDate(),
       attempts: view.attempts,
       hintsUsed: view.hintsUsed,
       scores: view.guesses.map(scoreOf),
@@ -40,7 +42,7 @@ export function ResultActions({ view, date, gameNumber, className }: ResultActio
       <div className={className}>
         <Link href={previous} className={cx(raisedClass({ tone: "gold", size: "lg" }), "w-full")}>
           <IconCalendar width={20} height={20} />
-          جرّب التحدي السابق
+          {copy.days.playPrevious}
         </Link>
       </div>
     ) : null;
@@ -50,13 +52,13 @@ export function ResultActions({ view, date, gameNumber, className }: ResultActio
     <div className={cx("flex gap-2.5", className)}>
       <Button tone="gold" size="lg" className="flex-1" onClick={handleShare}>
         <IconShare width={20} height={20} />
-        شارك النتيجة
+        {copy.result.share}
       </Button>
       {previous && (
         <Link
           href={previous}
-          aria-label="التحدي السابق"
-          title="التحدي السابق"
+          aria-label={copy.days.previous}
+          title={copy.days.previous}
           className={raisedClass({ size: "lg", shape: "icon" })}
         >
           <IconCalendar width={22} height={22} />

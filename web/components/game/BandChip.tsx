@@ -2,7 +2,7 @@ import type { Band } from "@/lib/proximity";
 import { cx } from "@/lib/cx";
 import { BAND_BG, BAND_TEXT_ON } from "./bandStyles";
 
-/** A band's name in its colour: "قريب", "في المدار"... */
+/** A band's name in its colour: "قريب", "متوسط"... */
 export function BandChip({ band, className }: { band: Band; className?: string }) {
   return (
     <span

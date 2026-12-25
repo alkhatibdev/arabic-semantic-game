@@ -8,6 +8,7 @@ import { hintsLeftLabel } from "@/lib/arabic";
 import { cx } from "@/lib/cx";
 import { rise } from "@/lib/motion";
 import type { WodHint } from "@/types/game";
+import { copy } from "@/lib/copy";
 
 interface MobileDrawerProps {
   hints: WodHint[];
@@ -56,13 +57,13 @@ export function MobileDrawer({
                 className="flex flex-1 items-center gap-2"
               >
                 <span className="shrink-0 text-[13px] font-semibold text-muted">
-                  تلميح {latestHint.hint_order} من {maxHints}
+                  {copy.hints.latest(latestHint.hint_order, maxHints)}
                 </span>
                 <span className="flex-1 text-[15px] font-semibold">{latestHint.hint_text}</span>
               </motion.span>
             ) : (
               <>
-                <span className="flex-1 text-[15px] font-semibold">اطلب تلميحاً</span>
+                <span className="flex-1 text-[15px] font-semibold">{copy.hints.request}</span>
                 <span className="shrink-0 text-[13px] font-semibold text-muted">
                   {hintsLeftLabel(hintsLeft)}
                 </span>
@@ -76,12 +77,12 @@ export function MobileDrawer({
 
       <div className="flex items-center justify-between ps-4 pe-3">
         <TextButton tone="paper" onClick={onShowGuesses} className="text-sm">
-          كل التخمينات · {guessCount}
+          {copy.guesses.showAll(guessCount)}
           <IconChevronUp width={16} height={16} />
         </TextButton>
         <TextButton onClick={onGiveUp} className="text-[13px]">
           <IconFlag width={14} height={14} />
-          استسلام
+          {copy.giveUp.button}
         </TextButton>
       </div>
     </Card>

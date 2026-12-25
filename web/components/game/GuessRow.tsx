@@ -6,6 +6,7 @@ import { formatScore, getBand } from "@/lib/proximity";
 import type { Guess } from "@/types/game";
 import { BAND_BG } from "./bandStyles";
 import { ProximityMeter } from "./ProximityMeter";
+import { copy } from "@/lib/copy";
 
 interface GuessRowProps {
   guess: Guess;
@@ -45,7 +46,7 @@ export function GuessRow({ guess, number, isLatest }: GuessRowProps) {
           {...pop(0.2)}
           className="shrink-0 rounded-full border-[1.5px] border-paper px-1.5 text-[11px] leading-4 font-semibold"
         >
-          الأحدث
+          {copy.guesses.newest}
         </motion.span>
       )}
       <span className="sr-only">، {band.label}</span>

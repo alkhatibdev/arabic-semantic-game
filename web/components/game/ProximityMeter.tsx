@@ -14,6 +14,7 @@ import {
   type ScaleSegment,
 } from "@/lib/proximity";
 import { BAND_BG, BAND_BORDER } from "./bandStyles";
+import { copy } from "@/lib/copy";
 
 interface ProximityMeterProps {
   /** The score to show. With none, the meter shows the empty scale. */
@@ -48,11 +49,11 @@ export function ProximityMeter({ score, size = "md", className }: ProximityMeter
   const a11y = md
     ? {
         role: "meter",
-        "aria-label": "القرب من الكلمة",
+        "aria-label": copy.meter.label,
         "aria-valuemin": 0,
         "aria-valuemax": 100,
         "aria-valuenow": score ?? 0,
-        "aria-valuetext": band ? `${formatScore(score!)}، ${band.label}` : "لا تخمينات بعد",
+        "aria-valuetext": band ? `${formatScore(score!)}، ${band.label}` : copy.meter.empty,
       }
     : { "aria-hidden": true };
 
@@ -103,7 +104,7 @@ export function ProximityMeter({ score, size = "md", className }: ProximityMeter
       </div>
       <div aria-hidden="true" className="flex justify-between text-[11px] font-medium text-muted">
         <span>{SCALE_SEGMENTS[0].band.label}</span>
-        <span>الكلمة</span>
+        <span>{copy.bands.center}</span>
       </div>
     </div>
   );

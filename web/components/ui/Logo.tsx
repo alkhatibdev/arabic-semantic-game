@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE_NAME } from "@/lib/site";
 import { cx } from "@/lib/cx";
+import { copy } from "@/lib/copy";
 
 interface LogoMarkProps {
   size?: number;
@@ -45,7 +46,7 @@ export function Logo() {
   return (
     <Link
       href="/"
-      aria-label={`${SITE_NAME}، تحدي اليوم`}
+      aria-label={copy.header.logo}
       className="flex items-center gap-2 rounded-xl lg:gap-2.5"
     >
       <LogoMark className="lg:size-9" />

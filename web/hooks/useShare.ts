@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
+import { copy } from "@/lib/copy";
 
 /**
  * Shares text and a link: the system share sheet where there is one (phones),
@@ -24,9 +25,9 @@ export function useShare() {
 
       try {
         await navigator.clipboard.writeText(`${text}\n${url}`);
-        showToast("نُسخت النتيجة، الصقها أينما شئت", "success");
+        showToast(copy.share.copied, "success");
       } catch {
-        showToast("تعذّر النسخ إلى الحافظة", "warning");
+        showToast(copy.share.copyFailed, "warning");
       }
     },
     [showToast]

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useAnimate, useReducedMotion } from "framer-motion";
 import { IconSpinner } from "@/components/ui/icons";
 import { TWEEN } from "@/lib/motion";
+import { copy } from "@/lib/copy";
 
 /** Longest word the field accepts. The API accepts any word; this only stops runaway pastes. */
 const MAX_WORD_LENGTH = 40;
@@ -70,7 +71,7 @@ export function GuessForm({
         className="flex h-14 items-center gap-2 rounded-[18px] border-[3px] border-ink bg-paper ps-3.5 pe-[5px] shadow-ledge focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold"
       >
         <label htmlFor={inputId} className="sr-only">
-          خمّن كلمة
+          {copy.guessForm.label}
         </label>
         <input
           ref={inputRef}
@@ -80,7 +81,7 @@ export function GuessForm({
             setWord(event.target.value);
             if (error) onEdit();
           }}
-          placeholder="اكتب كلمة…"
+          placeholder={copy.guessForm.placeholder}
           maxLength={MAX_WORD_LENGTH}
           autoComplete="off"
           autoCorrect="off"
@@ -95,10 +96,10 @@ export function GuessForm({
           ref={buttonRef}
           type="submit"
           disabled={submitting}
-          aria-label={submitting ? "جارٍ إرسال التخمين" : undefined}
+          aria-label={submitting ? copy.guessForm.sending : undefined}
           className="flex h-[42px] min-w-[72px] shrink-0 items-center justify-center rounded-[13px] border-[2.5px] border-ink bg-gold px-[18px] text-base font-bold text-ink transition-transform duration-75 active:translate-y-px disabled:opacity-70"
         >
-          {submitting ? <IconSpinner width={18} height={18} /> : "خمّن"}
+          {submitting ? <IconSpinner width={18} height={18} /> : copy.guessForm.submit}
         </button>
       </div>
     </form>

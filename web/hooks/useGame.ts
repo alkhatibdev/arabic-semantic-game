@@ -15,6 +15,7 @@ import { applyGuess, applyHint } from "@/lib/game";
 import { getUserId } from "@/lib/session";
 import { getTodayDate, sendGAEvent } from "@/lib/utils";
 import type { GameState } from "@/types/game";
+import { copy } from "@/lib/copy";
 
 /**
  * Loads one day's game for this browser's player, and owns every request that
@@ -87,7 +88,7 @@ export function useGame(date: string) {
       try {
         const guess = await requestGuess({ user_id: userId, challenge_date: date, word: trimmed });
         if (state.guesses.some((existing) => existing.id === guess.id)) {
-          showToast("خمّنت هذه الكلمة من قبل", "warning");
+          showToast(copy.errors.repeatedGuess, "warning");
         }
         setState((current) => (current ? applyGuess(current, guess) : current));
 
@@ -102,7 +103,7 @@ export function useGame(date: string) {
         }
         return true;
       } catch (error) {
-        setGuessError(describeError(error, "تعذّر إرسال التخمين. حاول مجدداً."));
+        setGuessError(describeError(error, copy.errors.guessFailed));
         return false;
       } finally {
         setSubmitting(false);
@@ -125,7 +126,7 @@ export function useGame(date: string) {
         attempts: state.game_status?.attempts ?? 0,
       });
     } catch (error) {
-      showToast(describeError(error, "تعذّر الاستسلام الآن. حاول مجدداً."), "error");
+      showToast(describeError(error, copy.errors.giveUpFailed), "error");
     } finally {
       setSubmitting(false);
     }

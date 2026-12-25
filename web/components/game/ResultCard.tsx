@@ -10,6 +10,7 @@ import type { GameView } from "@/lib/game";
 import { formatScore } from "@/lib/proximity";
 import { NextChallenge } from "./NextChallenge";
 import { StreakLine } from "./StreakLine";
+import { copy } from "@/lib/copy";
 
 interface ResultCardProps {
   view: GameView;
@@ -58,7 +59,7 @@ export function ResultCard({
         <>
           <hr className="border-surface-raised" />
           <TextButton tone="paper" onClick={onShowGuesses} className="text-sm">
-            كل التخمينات · {view.attempts}
+            {copy.guesses.showAll(view.attempts)}
             <IconChevronUp width={16} height={16} />
           </TextButton>
         </>
@@ -76,19 +77,19 @@ function describeResult(view: GameView): { title: string; detail: string } {
     return {
       title:
         view.attempts === 1
-          ? "وجدتها من المحاولة الأولى!"
-          : `وجدتها في ${attemptsLabel(view.attempts)}`,
-      detail: [hintsUsedLabel(view.hintsUsed), closest && `أقرب تخمين قبلها: ${closest}`]
+          ? copy.result.firstTry
+          : copy.result.foundIn(attemptsLabel(view.attempts)),
+      detail: [hintsUsedLabel(view.hintsUsed), closest && copy.result.closestBefore(closest)]
         .filter(Boolean)
         .join(". "),
     };
   }
 
   return {
-    title: `الكلمة كانت «${view.targetWord}»`,
+    title: copy.result.wordWas(view.targetWord ?? ""),
     detail:
       view.attempts === 0
-        ? "استسلمت قبل أي تخمين."
-        : `استسلمت بعد ${attemptsLabel(view.attempts)}. أقرب تخمين: ${closest}`,
+        ? copy.result.gaveUpAtOnce
+        : copy.result.gaveUpAfter(attemptsLabel(view.attempts), closest ?? ""),
   };
 }
