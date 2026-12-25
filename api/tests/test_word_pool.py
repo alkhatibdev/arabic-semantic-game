@@ -272,7 +272,7 @@ def service(monkeypatch):
     async def get_by_date(db, d):
         return state["drawn"]
 
-    monkeypatch.setattr(module, "today_utc", lambda: DAY)
+    monkeypatch.setattr(module, "current_challenge_date", lambda: DAY)
     monkeypatch.setattr(module.crud_daily_word, "get_launch_date", get_launch_date)
     monkeypatch.setattr(module.crud_daily_word, "get_by_date", get_by_date)
     return ChallengeService(), state

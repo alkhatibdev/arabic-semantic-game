@@ -13,7 +13,7 @@ import {
 import { describeError, describeHintError, describeLoadError, type LoadError } from "@/lib/errors";
 import { applyGuess, applyHint } from "@/lib/game";
 import { getUserId } from "@/lib/session";
-import { getTodayDateUTC, sendGAEvent } from "@/lib/utils";
+import { getTodayDate, sendGAEvent } from "@/lib/utils";
 import type { GameState } from "@/types/game";
 
 /**
@@ -46,7 +46,7 @@ export function useGame(date: string) {
 
     async function load() {
       // Future challenges do not exist yet: send the player to today's.
-      if (date > getTodayDateUTC()) {
+      if (date > getTodayDate()) {
         router.replace("/");
         return;
       }

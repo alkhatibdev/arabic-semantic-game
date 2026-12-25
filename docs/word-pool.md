@@ -30,7 +30,7 @@ request that needs a date's word:
 
 Draws take a Postgres advisory lock, so only one runs at a time. A date is drawn
 once, ever, so the lock is rarely contended. It means that when everyone opens
-a new day at midnight UTC, the first request draws the word and the rest wait
+a new day at midnight, the first request draws the word and the rest wait
 briefly and read it. It also stops two archive dates drawn at the same moment
 from getting the same word. The draw commits straight away, so the lock is
 released before the rest of that request runs.
@@ -64,10 +64,11 @@ not counted from the stored rows, because archive dates are drawn out of order:
 counting would renumber every later game, along with the results players have
 already shared.
 
-### Dates are UTC
+### Days run on Mecca time
 
-"Today" is the UTC date in both the API (`app/core/dates.py`) and the web app
-(`web/lib/utils.ts`), so every player in the world gets the same game for a date.
+"Today" is the date in Mecca (UTC+3) in both the API (`app/core/dates.py`) and
+the web app (`web/lib/utils.ts`), so every player in the world gets the same
+game for a date.
 
 ## The file
 

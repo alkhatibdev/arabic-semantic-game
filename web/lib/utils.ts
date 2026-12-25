@@ -1,14 +1,23 @@
 import type { GtagParams } from "@/types/analytics";
 
-/** Today's challenge date (YYYY-MM-DD). Challenges change at midnight UTC for everyone. */
-export function getTodayDateUTC(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
+/**
+ * Challenge days run on Mecca time (UTC+3, no daylight saving), so the word
+ * changes within an hour of midnight from the Nile to the Gulf. The API uses
+ * the same offset (CHALLENGE_TIMEZONE in api/app/core/dates.py).
+ */
+export const CHALLENGE_UTC_OFFSET_HOURS = 3;
+const OFFSET_MS = CHALLENGE_UTC_OFFSET_HOURS * 3600 * 1000;
+const DAY_MS = 24 * 3600 * 1000;
+
+/** Today's challenge date (YYYY-MM-DD): the same for every player, wherever they are. */
+export function getTodayDate(now: Date = new Date()): string {
+  return new Date(now.getTime() + OFFSET_MS).toISOString().slice(0, 10);
 }
 
 /**
- * Shift a YYYY-MM-DD date by whole days, staying in UTC.
+ * Shift a YYYY-MM-DD date by whole days, doing the arithmetic in UTC.
  *
- * Challenge dates are UTC everywhere (see getTodayDateUTC), so this must not
+ * A challenge date is a calendar date, not a moment, so this must not
  * round-trip through local time - date-fns' format() did, which moved the date
  * by a day for anyone west of UTC.
  */
@@ -30,10 +39,10 @@ export function formatChallengeDate(date: string): string {
   return challengeDateFormat.format(new Date(`${date}T00:00:00Z`));
 }
 
-/** Milliseconds from `now` until the next challenge starts, at midnight UTC. */
+/** Milliseconds from `now` until the next challenge starts, at midnight Mecca time. */
 export function msUntilNextChallenge(now: Date = new Date()): number {
-  const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-  return nextMidnight - now.getTime();
+  const sinceMidnight = (((now.getTime() + OFFSET_MS) % DAY_MS) + DAY_MS) % DAY_MS;
+  return DAY_MS - sinceMidnight;
 }
 
 /** "14:27:09" */

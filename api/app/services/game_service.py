@@ -72,6 +72,10 @@ class GameService:
                 is_correct=is_correct,
                 is_given_up=is_given_up,
             )
+            # Commit before answering. get_db commits only once the response
+            # has gone out, so the player's next request (their streak, right
+            # after a win) could otherwise miss this guess.
+            await db.commit()
 
         # Get attempt number dynamically
         attempts = await crud_user_guess.count_attempts(db, user_id, daily_word.id)

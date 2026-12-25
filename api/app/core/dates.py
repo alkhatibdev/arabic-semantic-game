@@ -1,14 +1,23 @@
 """Date helpers."""
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timedelta, timezone
+
+# Challenge days run on Mecca time (UTC+3, no daylight saving), so the word
+# changes within an hour of midnight from the Nile to the Gulf. The web app
+# uses the same offset (CHALLENGE_UTC_OFFSET_HOURS in web/lib/utils.ts).
+CHALLENGE_TIMEZONE = timezone(timedelta(hours=3))
 
 
-def today_utc() -> date:
+def challenge_date_of(moment: datetime) -> date:
+    """The challenge date that was current at `moment` (an aware datetime)."""
+    return moment.astimezone(CHALLENGE_TIMEZONE).date()
+
+
+def current_challenge_date() -> date:
     """
-    The current challenge date.
+    Today's challenge date.
 
-    Challenge dates are UTC everywhere: the web app computes "today" in UTC too
-    (web/lib/utils.ts), so every player in the world gets the same game for a
-    given date. date.today() would use the server's local timezone instead.
+    Every player in the world gets the same game for a given date, whatever
+    their own time zone. date.today() would use the server's time zone instead.
     """
-    return datetime.now(UTC).date()
+    return challenge_date_of(datetime.now(CHALLENGE_TIMEZONE))

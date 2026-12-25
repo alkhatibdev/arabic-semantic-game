@@ -4,6 +4,7 @@ import {
   GameState,
   GuessSubmission,
   GiveUpSubmission,
+  Streak,
   WodHint,
 } from "@/types/game";
 
@@ -80,4 +81,8 @@ export async function provideWodHint(date: string, userId: string): Promise<WodH
   return fetchApi<WodHint>(`/api/v1/game/${seg(date)}/hints/${seg(userId)}`, {
     method: "POST",
   });
+}
+
+export async function getStreak(userId: string): Promise<Streak> {
+  return fetchApi<Streak>(`/api/v1/game/streak/${seg(userId)}`);
 }

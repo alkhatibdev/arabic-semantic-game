@@ -8,14 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db
 from app.core.config import settings
-from app.core.dates import today_utc
+from app.core.dates import current_challenge_date
 from app.core.rate_limiter import RateLimiter
-from app.schemas.game import GameStateResponse, GameStatusResponse
+from app.schemas.game import GameStateResponse, GameStatusResponse, StreakResponse
 from app.schemas.guess import GiveUpRequest, GuessRequest, GuessResponse
 from app.schemas.word_hint import WordHintResponse
 from app.services.challenge_service import challenge_service
 from app.services.game_service import game_service
 from app.services.hint_service import hint_service
+from app.services.streak_service import streak_service
 
 router = APIRouter()
 
@@ -27,7 +28,7 @@ def _parse_past_date(challenge_date: str) -> date_type:
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD") from None
 
-    if parsed > today_utc():
+    if parsed > current_challenge_date():
         raise HTTPException(status_code=403, detail="Cannot access future challenges")
     return parsed
 
@@ -39,7 +40,7 @@ def _parse_past_date(challenge_date: str) -> date_type:
 )
 async def submit_guess(guess_request: GuessRequest, db: AsyncSession = Depends(get_db)):
     """Submit a guess and calculate its similarity to the target word."""
-    if guess_request.challenge_date > today_utc():
+    if guess_request.challenge_date > current_challenge_date():
         raise HTTPException(status_code=403, detail="Cannot submit guesses for future challenges")
 
     if not guess_request.word.strip():
@@ -63,7 +64,7 @@ async def submit_guess(guess_request: GuessRequest, db: AsyncSession = Depends(g
 )
 async def give_up(give_up_request: GiveUpRequest, db: AsyncSession = Depends(get_db)):
     """Give up on a challenge, revealing the target word."""
-    if give_up_request.challenge_date > today_utc():
+    if give_up_request.challenge_date > current_challenge_date():
         raise HTTPException(status_code=403, detail="Cannot give up on future challenges")
 
     try:
@@ -76,6 +77,16 @@ async def give_up(give_up_request: GiveUpRequest, db: AsyncSession = Depends(get
         )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+@router.get(
+    "/streak/{user_id}",
+    response_model=StreakResponse,
+    dependencies=[Depends(RateLimiter(times=30, seconds=60))],
+)
+async def get_streak(user_id: UUID, db: AsyncSession = Depends(get_db)):
+    """Get a player's current streak: days in a row they found the word on the day."""
+    return StreakResponse(streak=await streak_service.get_streak(db=db, user_id=user_id))
 
 
 @router.get(

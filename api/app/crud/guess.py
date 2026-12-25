@@ -1,11 +1,13 @@
 """CRUD operations for UserGuess model."""
 
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud.base import CRUDBase
+from app.models.daily_word import DailyWord
 from app.models.user_guess import UserGuess
 
 
@@ -65,6 +67,20 @@ class CRUDUserGuess(CRUDBase[UserGuess, UserGuess, UserGuess]):
             .limit(1)
         )
         return result.scalar_one_or_none()
+
+    async def get_finishes(
+        self, db: AsyncSession, user_id: UUID
+    ) -> list[tuple[date, datetime, bool]]:
+        """
+        How each game a user finished ended: one row per challenge date, with
+        when it ended and whether they gave up rather than found the word.
+        """
+        result = await db.execute(
+            select(DailyWord.date, UserGuess.created_at, UserGuess.is_given_up)
+            .join(DailyWord, UserGuess.daily_word_id == DailyWord.id)
+            .where(UserGuess.user_id == user_id, UserGuess.is_correct.is_(True))
+        )
+        return [(day, at, bool(given_up)) for day, at, given_up in result.all()]
 
     async def get_user_guess_by_user_id_and_daily_word_id_and_guessed_word(
         self, db: AsyncSession, user_id: UUID, daily_word_id: int, guessed_word: str

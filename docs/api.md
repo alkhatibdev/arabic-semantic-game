@@ -7,8 +7,9 @@ All game endpoints are versioned under `/api/v1`. There is no authentication:
 `user_id` is a client-generated UUID the API accepts at face value. See
 [SECURITY.md](../SECURITY.md).
 
-Dates are `YYYY-MM-DD` in **UTC**. Requests for a future date are rejected with
-`403` on every endpoint that takes one.
+Dates are `YYYY-MM-DD` challenge dates. A new day starts at midnight **Mecca
+time (UTC+3)**, for every player wherever they are. Requests for a future date
+are rejected with `403` on every endpoint that takes one.
 
 ## Meta
 
@@ -96,6 +97,18 @@ makes `attempt_number` meaningful. Clients sort by score for display.
 
 Rate limit: 30/min. Win state and attempt count only. `404` when no challenge
 exists for the date.
+
+### `GET /api/v1/game/streak/{user_id}`
+
+Rate limit: 30/min.
+
+```json
+{ "streak": 4 }
+```
+
+Days in a row, up to today, whose word the player found on that day. Winning an
+archive date late does not count. Until today is won the streak runs up to
+yesterday; giving up today ends it at once.
 
 ## Hints
 

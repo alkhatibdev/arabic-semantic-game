@@ -94,6 +94,8 @@ the player reads: a date with no challenge (404 or 400) offers no retry, and a
 hint request explains which case it hit: all hints used (403), none for this
 challenge (404), or none ready yet (503).
 
-Dates are UTC everywhere. `getTodayDateUTC()` and `shiftDateUTC()` in
-`web/lib/utils.ts` deliberately avoid local-time round-trips, which would move
-the current challenge by a day for players west of UTC.
+A day runs on Mecca time (UTC+3) for every player, so the word changes within an
+hour of midnight from the Nile to the Gulf. `getTodayDate()` in
+`web/lib/utils.ts` takes today's date in that time zone, and `shiftDateUTC()`
+does date arithmetic in UTC; both avoid the player's local time, which would
+move the current challenge by a day for players far from Mecca.

@@ -232,8 +232,8 @@ async def test_the_daily_limit_stops_every_call_until_tomorrow(llm, monkeypatch)
         await llm.generator.generate("قمر", [])
     assert len(llm.requests) == 3
 
-    tomorrow = module.today_utc() + timedelta(days=1)
-    monkeypatch.setattr(module, "today_utc", lambda: tomorrow)
+    tomorrow = module.current_challenge_date() + timedelta(days=1)
+    monkeypatch.setattr(module, "current_challenge_date", lambda: tomorrow)
     assert await llm.generator.generate("كتاب", []) == GOOD
 
 

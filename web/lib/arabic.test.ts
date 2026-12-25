@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attemptsLabel, hintsLeftLabel, hintsUsedLabel } from "./arabic";
+import { attemptsLabel, daysLabel, hintsLeftLabel, hintsUsedLabel } from "./arabic";
 
 describe("Arabic counted nouns", () => {
   it.each([
@@ -30,5 +30,15 @@ describe("Arabic counted nouns", () => {
     [3, "بـ3 تلميحات"],
   ])("hintsUsedLabel(%d) is %s", (count, label) => {
     expect(hintsUsedLabel(count)).toBe(label);
+  });
+
+  it.each([
+    [1, "يوم واحد"],
+    [2, "يومان"],
+    [3, "3 أيام"],
+    [11, "11 يوماً"],
+    [100, "100 يوم"],
+  ])("daysLabel(%d) is %s", (count, label) => {
+    expect(daysLabel(count)).toBe(label);
   });
 });

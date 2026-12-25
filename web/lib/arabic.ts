@@ -47,3 +47,14 @@ export function hintsUsedLabel(count: number): string {
     other: "بـ{n} تلميحاً",
   });
 }
+
+/** "يوم واحد", "يومان", "3 أيام", "11 يوماً", "100 يوم" */
+export function daysLabel(count: number): string {
+  return plural(count, {
+    one: "يوم واحد",
+    two: "يومان",
+    few: "{n} أيام",
+    many: "{n} يوماً",
+    other: "{n} يوم",
+  });
+}

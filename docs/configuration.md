@@ -78,7 +78,7 @@ startup failed with an opaque `DATABASE_URL Field required`.)
 | `HINT_LLM_API_KEY` | *(empty)* | **Secret.** Leave empty for a local server that needs none. |
 | `HINT_LLM_MODEL` | *(empty)* | Model name, as the provider spells it. |
 | `HINT_LLM_TIMEOUT_SECONDS` | `10` | Per call. A rejected hint is retried once, so a player waits at most twice this. |
-| `HINT_LLM_MAX_CALLS_PER_DAY` | `20` | Hard stop on spending, per API process, per UTC day. |
+| `HINT_LLM_MAX_CALLS_PER_DAY` | `20` | Hard stop on spending, per API process, per day (Mecca time). |
 | `MAX_GENERATED_HINTS_PER_WORD` | `8` | A word with this many hints gets no more. |
 | `RATE_LIMIT_ENABLED` | `true` | See below. |
 | `RATE_LIMIT_STORAGE_URI` | `redis://localhost:6379` | |

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { IconChevronLeft, IconClock } from "@/components/ui/icons";
 import { useNow } from "@/hooks/useNow";
-import { formatCountdown, getTodayDateUTC, msUntilNextChallenge } from "@/lib/utils";
+import { formatCountdown, getTodayDate, msUntilNextChallenge } from "@/lib/utils";
 
 /**
  * When the next word arrives. On an earlier day's challenge, or once midnight
@@ -12,7 +12,7 @@ import { formatCountdown, getTodayDateUTC, msUntilNextChallenge } from "@/lib/ut
 export function NextChallenge({ date }: { date: string }) {
   const now = useNow();
 
-  if (getTodayDateUTC(now) > date) {
+  if (getTodayDate(now) > date) {
     return (
       <Link
         href="/"

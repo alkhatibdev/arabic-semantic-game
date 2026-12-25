@@ -16,7 +16,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.dates import today_utc
+from app.core.dates import current_challenge_date
 from app.crud.daily_word import daily_word as crud_daily_word
 from app.models.daily_word import DailyWord
 from app.schemas.word_hint import WordHintsRequest
@@ -82,7 +82,7 @@ class ChallengeService:
         Before any game has been played it is today, so the very first draw
         has to be today's, and nothing earlier can ever be drawn afterwards.
         """
-        return await crud_daily_word.get_launch_date(db) or today_utc()
+        return await crud_daily_word.get_launch_date(db) or current_challenge_date()
 
     async def game_number(self, db: AsyncSession, challenge_date: date) -> int:
         """
@@ -104,7 +104,7 @@ class ChallengeService:
         Returns None for a date with no game: one in the future, or one before
         launch.
         """
-        if challenge_date > today_utc():
+        if challenge_date > current_challenge_date():
             return None
 
         existing = await crud_daily_word.get_by_date(db, challenge_date)
@@ -140,7 +140,7 @@ class ChallengeService:
 
         # Commit now rather than at the end of the request. That releases the
         # lock, so the other players opening the same new date (everyone, just
-        # after midnight UTC) are not held up while this request finishes.
+        # after midnight) are not held up while this request finishes.
         await db.commit()
         logger.info("Drew the word for %s", challenge_date)
         return daily_word

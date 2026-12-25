@@ -16,6 +16,8 @@ import { ScoreSummary } from "./ScoreSummary";
 interface SidePanelProps {
   view: GameView;
   date: string;
+  /** The player's win streak, once known; see ResultCard. */
+  streak: number | null;
   hints: WodHint[];
   requestingHint: boolean;
   hintError: string | null;
@@ -32,6 +34,7 @@ interface SidePanelProps {
 export function SidePanel({
   view,
   date,
+  streak,
   hints,
   requestingHint,
   hintError,
@@ -63,7 +66,7 @@ export function SidePanel({
           key="result"
           {...rise(resultDelay(view.outcome, justFinished, stagger(1, ENTRANCE.panels)))}
         >
-          <ResultCard view={view} date={date} justFinished={justFinished} />
+          <ResultCard view={view} date={date} streak={streak} justFinished={justFinished} />
         </motion.div>
       )}
 

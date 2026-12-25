@@ -34,7 +34,7 @@ components/
 │   └── orbit/          the map: sky and rings, planets and their flights, the centre
 ├── modals/             help, hints, guesses, give up; all built on Modal.tsx
 └── ui/                 buttons, cards, logo, icons, toasts
-hooks/                  useGame (a game's state and API calls), layout, clock, tweens
+hooks/                  useGame (a game's state and API calls), useStreak, layout, clock, tweens
 lib/                    plain logic, no React; each file's tests sit beside it
 ├── api.ts              the only place that talks to the backend
 ├── game.ts             outcome, sorting and summary of a game
@@ -43,7 +43,7 @@ lib/                    plain logic, no React; each file's tests sit beside it
 ├── motion.ts           motion tokens: springs, durations and the opening sequence
 ├── share.ts            share text
 ├── session.ts          anonymous player ID and first-visit flag
-└── utils.ts            UTC date helpers
+└── utils.ts            challenge dates and the countdown
 test/                   builders shared by the tests
 types/                  API response shapes
 ```
@@ -66,8 +66,8 @@ types/                  API response shapes
   and the scale, and `components/game/bandStyles.ts` maps each band to its
   classes. The map, meter, chips and legend all read from these two files, so a
   change there reaches every one of them.
-- **Dates are UTC.** Use `getTodayDateUTC()` and `shiftDateUTC()` from
-  `lib/utils.ts`; a local-time round-trip shifts the challenge by a day for
-  players west of UTC.
+- **Days run on Mecca time (UTC+3).** Use `getTodayDate()` and `shiftDateUTC()`
+  from `lib/utils.ts`; a local-time round-trip shifts the challenge by a day for
+  players far from Mecca.
 - `NEXT_PUBLIC_*` values are inlined at build time. Changing one means
   rebuilding, not restarting.

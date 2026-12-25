@@ -3,7 +3,7 @@ import Link from "next/link";
 import { IconChevronLeft, IconChevronRight } from "@/components/ui/icons";
 import { cx } from "@/lib/cx";
 import { challengeHref } from "@/lib/routes";
-import { formatChallengeDate, getTodayDateUTC, shiftDateUTC } from "@/lib/utils";
+import { formatChallengeDate, getTodayDate, shiftDateUTC } from "@/lib/utils";
 
 interface DateNavProps {
   date: string;
@@ -17,7 +17,7 @@ interface DateNavProps {
  */
 export function DateNav({ date, gameNumber }: DateNavProps) {
   const previous = gameNumber > 1 ? shiftDateUTC(date, -1) : null;
-  const next = date < getTodayDateUTC() ? shiftDateUTC(date, 1) : null;
+  const next = date < getTodayDate() ? shiftDateUTC(date, 1) : null;
 
   return (
     <nav

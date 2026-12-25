@@ -50,3 +50,8 @@ export interface WodHint {
   hint_text: string;
   hint_order: number;
 }
+
+export interface Streak {
+  /** Days in a row, up to today, whose word the player found that day. */
+  streak: number;
+}

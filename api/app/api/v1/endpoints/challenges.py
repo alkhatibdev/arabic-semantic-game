@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db
-from app.core.dates import today_utc
+from app.core.dates import current_challenge_date
 from app.core.rate_limiter import RateLimiter
 from app.schemas.challenge import ChallengeResponse
 from app.services.challenge_service import challenge_service
@@ -26,7 +26,7 @@ async def get_challenge(challenge_date: str, db: AsyncSession = Depends(get_db))
     Args:
         challenge_date: Date in YYYY-MM-DD format, or "today"
     """
-    today = today_utc()
+    today = current_challenge_date()
 
     if challenge_date == "today":
         parsed_date = today

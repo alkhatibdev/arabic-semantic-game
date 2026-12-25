@@ -31,3 +31,9 @@ class GameStateResponse(BaseModel):
     max_hints: int = 3
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class StreakResponse(BaseModel):
+    """A player's current win streak."""
+
+    streak: int = Field(description="Days in a row, up to today, whose word they found that day")

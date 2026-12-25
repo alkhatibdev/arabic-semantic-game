@@ -3,14 +3,16 @@ import { challengeHref } from "./routes";
 import {
   formatChallengeDate,
   formatCountdown,
-  getTodayDateUTC,
+  getTodayDate,
   msUntilNextChallenge,
   shiftDateUTC,
 } from "./utils";
 
 describe("challenge dates", () => {
-  it("takes today's date in UTC", () => {
-    expect(getTodayDateUTC(new Date("2026-12-22T23:30:00-05:00"))).toBe("2026-12-23");
+  it("takes today's date in Mecca time, wherever the player is", () => {
+    expect(getTodayDate(new Date("2026-12-22T20:59:59Z"))).toBe("2026-12-22");
+    expect(getTodayDate(new Date("2026-12-22T21:00:00Z"))).toBe("2026-12-23");
+    expect(getTodayDate(new Date("2026-12-22T16:30:00-05:00"))).toBe("2026-12-23");
   });
 
   it("shifts across months, years and leap days", () => {
@@ -31,9 +33,10 @@ describe("challenge dates", () => {
 });
 
 describe("countdown to the next challenge", () => {
-  it("counts to midnight UTC", () => {
-    expect(msUntilNextChallenge(new Date("2026-12-22T23:59:59Z"))).toBe(1000);
-    expect(msUntilNextChallenge(new Date("2026-12-22T00:00:00Z"))).toBe(24 * 3600 * 1000);
+  it("counts to midnight Mecca time", () => {
+    expect(msUntilNextChallenge(new Date("2026-12-22T20:59:59Z"))).toBe(1000);
+    expect(msUntilNextChallenge(new Date("2026-12-22T21:00:00Z"))).toBe(24 * 3600 * 1000);
+    expect(msUntilNextChallenge(new Date("2026-12-22T00:00:00Z"))).toBe(21 * 3600 * 1000);
   });
 
   it("formats as hours, minutes and seconds", () => {

@@ -8,12 +8,14 @@ import { HelpModal } from "@/components/modals/HelpModal";
 import { HintModal } from "@/components/modals/HintModal";
 import type { GameController } from "@/hooks/useGame";
 import { useStageLayout } from "@/hooks/useStageLayout";
+import { useStreak } from "@/hooks/useStreak";
 import { attemptsLabel } from "@/lib/arabic";
 import { describeGame, type GameView } from "@/lib/game";
 import { ENTRANCE, resultDelay, rise } from "@/lib/motion";
 import { seedFromDate, type Point } from "@/lib/orbit";
 import { formatScore, getBand } from "@/lib/proximity";
 import { hasSeenHelp, markHelpSeen } from "@/lib/session";
+import { getTodayDate } from "@/lib/utils";
 import type { GameState } from "@/types/game";
 import { GuessError } from "./GuessError";
 import { GuessForm } from "./GuessForm";
@@ -61,6 +63,7 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
 
   const playing = view.outcome === "playing";
   const guessErrorId = useId();
+  const streak = useStreak(view.outcome === "won" && date === getTodayDate());
 
   // Where the latest guess was sent from, for the map to fly it out of.
   const [launchPoint, setLaunchPoint] = useState<Point | null>(null);
@@ -140,6 +143,7 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
                   className="lg:hidden"
                   view={view}
                   date={date}
+                  streak={streak}
                   justFinished={game.justFinished}
                   onShowGuesses={() => setDialog("guesses")}
                 />
@@ -158,6 +162,7 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
           className="hidden w-[400px] shrink-0 lg:flex"
           view={view}
           date={date}
+          streak={streak}
           hints={state.hints}
           requestingHint={game.requestingHint}
           hintError={game.hintError}

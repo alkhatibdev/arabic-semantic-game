@@ -9,10 +9,13 @@ import { cx } from "@/lib/cx";
 import type { GameView } from "@/lib/game";
 import { formatScore } from "@/lib/proximity";
 import { NextChallenge } from "./NextChallenge";
+import { StreakLine } from "./StreakLine";
 
 interface ResultCardProps {
   view: GameView;
   date: string;
+  /** Days in a row the player has won, shown once known; only today's win has one. */
+  streak?: number | null;
   /** The game ended during this visit: move focus here, where the word field was. */
   justFinished: boolean;
   /** Phones only: the guesses live in a sheet, so the card links to it. */
@@ -24,6 +27,7 @@ interface ResultCardProps {
 export function ResultCard({
   view,
   date,
+  streak,
   justFinished,
   onShowGuesses,
   className,
@@ -42,6 +46,12 @@ export function ResultCard({
         {title}
       </h2>
       <p className="mt-1 mb-3 text-[13px] text-muted">{detail}</p>
+      {streak != null && streak > 0 && (
+        <>
+          <hr className="border-surface-raised" />
+          <StreakLine streak={streak} />
+        </>
+      )}
       <hr className="border-surface-raised" />
       <NextChallenge date={date} />
       {onShowGuesses && (

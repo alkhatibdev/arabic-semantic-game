@@ -26,9 +26,9 @@ pytestmark = pytest.mark.skipif(
     reason="set RUN_INTEGRATION_TESTS=1 and DATABASE_URL to run",
 )
 
-from app.core.dates import today_utc  # noqa: E402
+from app.core.dates import current_challenge_date  # noqa: E402
 
-TODAY = today_utc()
+TODAY = current_challenge_date()
 LAUNCH = TODAY - timedelta(days=9)
 # Not in the pool, so it can never be the answer.
 WRONG_GUESS = "سيارة"
@@ -478,3 +478,76 @@ async def test_a_word_that_comes_round_again_starts_with_fresh_hints(client, pla
         assert (await client.post(f"/api/v1/game/{TODAY}/hints/{player}")).status_code == 200
     finally:
         set_word(original)
+
+
+# ---- Streaks
+
+
+def record_win_on_the_day(player: str, day) -> None:
+    """A win for `day`, stored as if it was made at noon that day, Mecca time."""
+    from datetime import datetime, time
+
+    import sqlalchemy as sa
+
+    from app.core.dates import CHALLENGE_TIMEZONE
+
+    engine = _sync_engine()
+    with engine.begin() as conn:
+        conn.execute(
+            sa.text("INSERT INTO users (id, created_at) VALUES (:u, now()) ON CONFLICT DO NOTHING"),
+            {"u": player},
+        )
+        conn.execute(
+            sa.text(
+                "INSERT INTO user_guesses (user_id, daily_word_id, guessed_word,"
+                " similarity_score, cosine_similarity, is_correct, is_given_up, created_at)"
+                " SELECT :u, id, word, 100, 1, true, false, :at FROM daily_words WHERE date = :d"
+            ),
+            {"u": player, "d": day, "at": datetime.combine(day, time(12), CHALLENGE_TIMEZONE)},
+        )
+    engine.dispose()
+
+
+async def streak_of(client, player: str) -> int:
+    r = await client.get(f"/api/v1/game/streak/{player}")
+    assert r.status_code == 200
+    return r.json()["streak"]
+
+
+async def test_a_new_player_has_no_streak(client, player):
+    assert await streak_of(client, player) == 0
+
+
+async def test_winning_today_extends_yesterdays_streak(client, player):
+    yesterday = TODAY - timedelta(days=1)
+    await client.get(f"/api/v1/challenges/{yesterday}")
+    record_win_on_the_day(player, yesterday)
+    # Today is not played yet: the streak is still alive.
+    assert await streak_of(client, player) == 1
+
+    await client.post(
+        "/api/v1/game/guess",
+        json={"user_id": player, "challenge_date": TODAY.isoformat(), "word": drawn_words()[TODAY]},
+    )
+    assert await streak_of(client, player) == 2
+
+
+async def test_winning_an_old_day_late_does_not_count(client, player):
+    day = TODAY - timedelta(days=1)
+    await client.get(f"/api/v1/challenges/{day}")
+    await client.post(
+        "/api/v1/game/guess",
+        json={"user_id": player, "challenge_date": day.isoformat(), "word": drawn_words()[day]},
+    )
+    assert await streak_of(client, player) == 0
+
+
+async def test_giving_up_today_ends_the_streak(client, player):
+    yesterday = TODAY - timedelta(days=1)
+    await client.get(f"/api/v1/challenges/{yesterday}")
+    record_win_on_the_day(player, yesterday)
+
+    await client.post(
+        "/api/v1/game/giveup", json={"user_id": player, "challenge_date": TODAY.isoformat()}
+    )
+    assert await streak_of(client, player) == 0

@@ -21,7 +21,7 @@ from string import Template
 import httpx
 
 from app.core.config import settings
-from app.core.dates import today_utc
+from app.core.dates import current_challenge_date
 from app.services.hint_file import hint_reveals_word
 from app.services.word_pool import strip_diacritics
 
@@ -135,7 +135,7 @@ class HintGenerator:
         self._transport = transport
         self._provider_retry_at = 0.0
         self._word_retry_at: dict[str, float] = {}
-        self._calls_on = today_utc()
+        self._calls_on = current_challenge_date()
         self._calls = 0
 
     async def generate(self, word: str, existing: Sequence[str]) -> str:
@@ -194,7 +194,7 @@ class HintGenerator:
 
     def _count_call(self) -> None:
         """Enforce HINT_LLM_MAX_CALLS_PER_DAY. Failed calls count: they can cost too."""
-        today = today_utc()
+        today = current_challenge_date()
         if today != self._calls_on:
             self._calls_on, self._calls = today, 0
         if self._calls >= settings.HINT_LLM_MAX_CALLS_PER_DAY:
