@@ -78,7 +78,7 @@ export function OrbitMap({
     if (!layout) return null;
     const scale = layout.width >= WIDE_SCREEN ? 1.17 : 1;
     const orbit = fitOrbit(layout.stage, 14 * scale, 360);
-    const marker = markerSize(outcome, targetWord, scale);
+    const marker = markerSize(outcome, targetWord, scale, orbit.radius);
     const highlightId = outcome === "playing" ? latestId : undefined;
     const planets = layoutPlanets(
       guesses
@@ -166,7 +166,7 @@ export function OrbitMap({
                   orbit={scene.orbit}
                   outcome={shownOutcome}
                   word={targetWord}
-                  size={markerSize(shownOutcome, targetWord, scene.scale)}
+                  size={markerSize(shownOutcome, targetWord, scene.scale, scene.orbit.radius)}
                   scale={scene.scale}
                   waveDelay={finaleDelay}
                 />

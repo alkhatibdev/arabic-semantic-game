@@ -12,9 +12,24 @@ export interface MarkerSize {
   height: number;
 }
 
+/**
+ * Below this outer-ring radius (px), as on phones, the "؟" is drawn smaller:
+ * full size, it all but fills the innermost ring. The word keeps its size, to
+ * stay easy to read.
+ */
+const SMALL_MAP_RADIUS = 200;
+
 /** The centre is a "؟" while playing, and the secret word once the game is over. */
-export function markerSize(outcome: Outcome, word: string | undefined, scale: number): MarkerSize {
-  if (outcome === "playing" || !word) return { width: 44 * scale, height: 44 * scale };
+export function markerSize(
+  outcome: Outcome,
+  word: string | undefined,
+  scale: number,
+  mapRadius: number
+): MarkerSize {
+  if (outcome === "playing" || !word) {
+    const side = (mapRadius < SMALL_MAP_RADIUS ? 32 : 44) * scale;
+    return { width: side, height: side };
+  }
   return { width: Math.max(88, 40 + word.length * 13) * scale, height: 44 * scale };
 }
 
@@ -113,7 +128,7 @@ export function CenterMarker({ orbit, outcome, word, size, scale, waveDelay }: C
             y={y}
             dominantBaseline="central"
             textAnchor="middle"
-            fontSize={22 * scale}
+            fontSize={size.height / 2}
             fontWeight={700}
             className="fill-ink"
           >
