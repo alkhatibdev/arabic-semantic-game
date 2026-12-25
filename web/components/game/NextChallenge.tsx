@@ -1,23 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { raisedClass } from "@/components/ui/Button";
 import { IconChevronLeft, IconClock } from "@/components/ui/icons";
 import { useNow } from "@/hooks/useNow";
+import { cx } from "@/lib/cx";
 import { formatCountdown, getTodayDate, msUntilNextChallenge } from "@/lib/utils";
 
 /**
  * When the next word arrives. On an earlier day's challenge, or once midnight
- * passes, it links to today's instead.
+ * passes, a button to today's instead: there it is the next thing to do, so it
+ * must not read as a line of text. Paper, not gold, which is sharing's.
  */
 export function NextChallenge({ date }: { date: string }) {
   const now = useNow();
 
   if (getTodayDate(now) > date) {
     return (
-      <Link
-        href="/"
-        className="flex min-h-11 items-center justify-between gap-3 rounded-lg font-bold hover:text-gold"
-      >
+      <Link href="/" className={cx(raisedClass(), "my-3 w-full")}>
         العب تحدي اليوم
         <IconChevronLeft width={18} height={18} />
       </Link>
