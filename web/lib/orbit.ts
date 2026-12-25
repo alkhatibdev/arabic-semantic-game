@@ -77,22 +77,31 @@ export const ZONE_NAMES_MIN_RADIUS = 130;
 /** Zone name size at scale 1. The width is estimated from the text, generously. */
 export const ZONE_NAME = { fontSize: 12, height: 16, charWidth: 6.2 };
 
+/** A zone's name, written on the vertical through the centre, midway across its band. */
+export interface ZoneName {
+  band: BandId;
+  label: string;
+  /** The box the name covers; it is written at the box's centre. */
+  box: Rect;
+}
+
 /**
- * The boxes the zone names cover, centred on the vertical through the centre.
- * Empty when the map is too small for them to be written.
+ * The zone names to write: those no guess's dot sits on, since a guess means
+ * more than the name of its ring. None when the map is too small for them.
  */
-export function zoneNameBoxes(orbit: Orbit, scale: number): Rect[] {
+export function visibleZoneNames(planets: readonly Dot[], orbit: Orbit, scale: number): ZoneName[] {
   if (orbit.radius < ZONE_NAMES_MIN_RADIUS) return [];
   const height = ZONE_NAME.height * scale;
   return ZONE_LABELS.map((zone) => {
     const width = zone.label.length * ZONE_NAME.charWidth * scale;
-    return {
+    const box = {
       x: orbit.cx - width / 2,
       y: orbit.cy - zone.fraction * orbit.radius - height / 2,
       width,
       height,
     };
-  });
+    return { band: zone.band, label: zone.label, box };
+  }).filter((name) => !planets.some((planet) => circleTouches(planet, name.box)));
 }
 
 /** Centres the map in the stage, keeping `padding` clear around the outer ring. */
@@ -169,7 +178,10 @@ export interface Planet extends PlanetInput {
   dotRadius: number;
   /** "قراءة · 71.8": the word and its score, as the label shows them. */
   text: string;
-  /** Null when there was no free space for a label; the planet shows as a dot. */
+  /**
+   * Null when there was no free space for a label, or a more important
+   * guess's label covers this one's dot; the planet then shows as a dot.
+   */
   label: LabelPlacement | null;
 }
 
@@ -203,6 +215,12 @@ export const LABEL = { height: 24, paddingX: 10, charWidth: 6.2, gap: 6, fontSiz
 
 /** Extra space the latest guess's halo takes around its dot, at scale 1. */
 export const HALO = 6;
+
+/**
+ * On a crowded map, the first this many labels (the latest guess, then the
+ * nearest) may cover less important guesses' dots rather than be left out.
+ */
+export const PRIORITY_LABELS = 3;
 
 export function layoutPlanets(
   guesses: PlanetInput[],
@@ -293,10 +311,14 @@ export function bestSoFar<T extends { score: number }>(planets: T[]): T[] {
 }
 
 /**
- * Gives labels to as many planets as fit, nearest guesses first, each on the
- * first side where it neither leaves `bounds` nor covers another label, a dot,
- * the centre marker or a zone name. Mutates the planets it was handed (they
- * are new).
+ * Gives labels to as many planets as fit, the latest guess first and then the
+ * nearest, each on the first side where it neither leaves `bounds` nor covers
+ * another label, a dot, the centre marker or a zone name.
+ *
+ * When there is no such side, the first PRIORITY_LABELS planets take the side
+ * that covers the fewest dots, as long as none of them is another of the first
+ * PRIORITY_LABELS; the guesses it covers get no label. Mutates the planets it
+ * was handed (they are new).
  */
 function placeLabels(planets: Planet[], orbit: Orbit, options: LayoutOptions) {
   const { scale, bounds, highlightId, maxLabels } = options;
@@ -307,29 +329,43 @@ function placeLabels(planets: Planet[], orbit: Orbit, options: LayoutOptions) {
     width: options.centerClearance.x * 2,
     height: options.centerClearance.y * 2,
   };
-  const taken: Rect[] = [center, ...zoneNameBoxes(orbit, scale)];
+  const names = visibleZoneNames(planets, orbit, scale);
+  const taken: Rect[] = [center, ...names.map((name) => name.box)];
 
   const queue = [...planets].sort(
     (a, b) => Number(b.id === highlightId) - Number(a.id === highlightId) || b.score - a.score
   );
+  const rank = new Map(queue.map((planet, i) => [planet.id, i]));
+  const covered = new Set<number>();
 
-  for (const planet of queue.slice(0, maxLabels)) {
+  queue.slice(0, maxLabels).forEach((planet, i) => {
+    if (covered.has(planet.id)) return;
     const width = (LABEL.paddingX * 2 + planet.text.length * LABEL.charWidth) * scale;
     const reach = planet.dotRadius + (LABEL.gap + (planet.id === highlightId ? HALO : 0)) * scale;
 
-    const fits = (box: Rect) =>
-      contains(bounds, box) &&
-      !taken.some((other) => overlaps(other, box, 4 * scale)) &&
-      !planets.some((other) => other !== planet && circleTouches(other, box));
-
+    let best: { placement: LabelPlacement; box: Rect; under: Planet[] } | null = null;
     for (const candidate of candidates(planet, width, height, reach, orbit.cx)) {
-      if (fits(candidate.box)) {
-        planet.label = candidate.placement;
-        taken.push(candidate.box);
+      if (!contains(bounds, candidate.box)) continue;
+      if (taken.some((other) => overlaps(other, candidate.box, 4 * scale))) continue;
+
+      const under = planets.filter(
+        (other) => other !== planet && circleTouches(other, candidate.box)
+      );
+      if (under.length === 0) {
+        best = { ...candidate, under };
         break;
       }
+      const mayCover =
+        i < PRIORITY_LABELS && under.every((other) => (rank.get(other.id) ?? 0) >= PRIORITY_LABELS);
+      if (mayCover && (!best || under.length < best.under.length)) best = { ...candidate, under };
     }
-  }
+
+    if (best) {
+      planet.label = best.placement;
+      taken.push(best.box);
+      for (const other of best.under) covered.add(other.id);
+    }
+  });
 }
 
 /**
@@ -398,7 +434,10 @@ function overlaps(a: Rect, b: Rect, margin = 0): boolean {
   );
 }
 
-function circleTouches(planet: Planet, box: Rect): boolean {
+/** Where a guess's dot is, and how big. */
+type Dot = Pick<Planet, "x" | "y" | "dotRadius">;
+
+function circleTouches(planet: Dot, box: Rect): boolean {
   const nearestX = Math.max(box.x, Math.min(planet.x, box.x + box.width));
   const nearestY = Math.max(box.y, Math.min(planet.y, box.y + box.height));
   return Math.hypot(planet.x - nearestX, planet.y - nearestY) < planet.dotRadius + 2;

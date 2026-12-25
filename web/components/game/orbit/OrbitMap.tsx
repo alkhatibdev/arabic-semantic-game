@@ -7,7 +7,7 @@ import type { StageLayout } from "@/hooks/useStageLayout";
 import { cx } from "@/lib/cx";
 import type { Outcome } from "@/lib/game";
 import { ENTRANCE, TWEEN, stagger } from "@/lib/motion";
-import { DOT_RADIUS, fitOrbit, layoutPlanets, type Point } from "@/lib/orbit";
+import { DOT_RADIUS, fitOrbit, layoutPlanets, visibleZoneNames, type Point } from "@/lib/orbit";
 import { formatScore, getBand } from "@/lib/proximity";
 import type { Guess } from "@/types/game";
 import { CenterMarker, markerSize } from "./CenterMarker";
@@ -94,7 +94,8 @@ export function OrbitMap({
         centerClearance: { x: marker.width / 2 + 6, y: marker.height / 2 + 6 },
       }
     );
-    return { scale, orbit, marker, planets, highlightId };
+    const zoneNames = visibleZoneNames(planets, orbit, scale);
+    return { scale, orbit, marker, planets, highlightId, zoneNames };
   }, [layout, guesses, latestId, outcome, targetWord, seed]);
 
   useMapGlide(mapRef, layout, scene?.orbit ?? null);
@@ -139,7 +140,7 @@ export function OrbitMap({
               style={{ transformOrigin: `${scene.orbit.cx}px ${scene.orbit.cy}px` }}
             >
               <svg width={layout.width} height={layout.height} className="absolute inset-0 block">
-                <Sky orbit={scene.orbit} scale={scene.scale} />
+                <Sky orbit={scene.orbit} scale={scene.scale} zoneNames={scene.zoneNames} />
                 {shownOutcome !== "playing" && (
                   <JourneyPath planets={scene.planets} orbit={scene.orbit} delay={finaleDelay} />
                 )}

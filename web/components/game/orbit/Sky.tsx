@@ -1,8 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ENTRANCE, SPRING, stagger } from "@/lib/motion";
-import { BAND_RINGS, ZONE_LABELS, ZONE_NAME, ZONE_NAMES_MIN_RADIUS, type Orbit } from "@/lib/orbit";
+import { AnimatePresence, motion } from "framer-motion";
+import { ENTRANCE, SPRING, TWEEN, stagger } from "@/lib/motion";
+import { BAND_RINGS, ZONE_NAME, type Orbit, type ZoneName } from "@/lib/orbit";
 import { BAND_STROKE } from "../bandStyles";
 import { STARS, STAR_TILE } from "./stars";
 
@@ -26,12 +26,19 @@ const RINGS: { fraction: number; stroke: string; opacity: number; dash?: string 
   { fraction: 1.54, stroke: "stroke-paper", opacity: 0.06, dash: "1 10" },
 ];
 
+interface SkyProps {
+  orbit: Orbit;
+  scale: number;
+  /** The zone names to write; see visibleZoneNames in lib/orbit.ts. */
+  zoneNames: ZoneName[];
+}
+
 /**
  * Everything on the map that is not a guess: the one glow, the stars, a ring
  * at each band boundary and the names of the zones between them. When the map
  * first appears the sky fades up and the rings open from the centre outwards.
  */
-export function Sky({ orbit, scale }: { orbit: Orbit; scale: number }) {
+export function Sky({ orbit, scale, zoneNames }: SkyProps) {
   return (
     <>
       <SkyDefs />
@@ -40,7 +47,7 @@ export function Sky({ orbit, scale }: { orbit: Orbit; scale: number }) {
         <rect width="100%" height="100%" fill="url(#orbit-stars)" />
       </motion.g>
       <Rings orbit={orbit} />
-      {orbit.radius >= ZONE_NAMES_MIN_RADIUS && <ZoneNames orbit={orbit} scale={scale} />}
+      <ZoneNames names={zoneNames} scale={scale} />
     </>
   );
 }
@@ -96,7 +103,8 @@ function Rings({ orbit }: { orbit: Orbit }) {
   );
 }
 
-function ZoneNames({ orbit, scale }: { orbit: Orbit; scale: number }) {
+/** The zone names, each fading out when a guess lands on it. */
+function ZoneNames({ names, scale }: { names: ZoneName[]; scale: number }) {
   return (
     <motion.g
       className="fill-muted"
@@ -107,16 +115,19 @@ function ZoneNames({ orbit, scale }: { orbit: Orbit; scale: number }) {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5, delay: stagger(RINGS.length, ENTRANCE.map) }}
     >
-      {ZONE_LABELS.map((zone) => (
-        <text
-          key={zone.band}
-          x={orbit.cx}
-          y={orbit.cy - zone.fraction * orbit.radius}
-          dominantBaseline="central"
-        >
-          {zone.label}
-        </text>
-      ))}
+      <AnimatePresence initial={false}>
+        {names.map((name) => (
+          <motion.text
+            key={name.band}
+            x={name.box.x + name.box.width / 2}
+            y={name.box.y + name.box.height / 2}
+            dominantBaseline="central"
+            exit={{ opacity: 0, transition: TWEEN.fade }}
+          >
+            {name.label}
+          </motion.text>
+        ))}
+      </AnimatePresence>
     </motion.g>
   );
 }

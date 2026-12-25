@@ -5,6 +5,7 @@ import {
   LABEL,
   FLIGHT_START,
   ZONE_LABELS,
+  PRIORITY_LABELS,
   ZONE_NAMES_MIN_RADIUS,
   bestSoFar,
   fitOrbit,
@@ -13,7 +14,7 @@ import {
   layoutPlanets,
   orbitFraction,
   seedFromDate,
-  zoneNameBoxes,
+  visibleZoneNames,
   type LayoutOptions,
   type Planet,
   type Rect,
@@ -166,34 +167,91 @@ describe("layoutPlanets", () => {
 
   it("keeps labels off the zone names", () => {
     // Enough guesses, at every distance, that some land beside the names.
-    const many = Array.from({ length: 40 }, (_, i) => ({
+    const many = Array.from({ length: 20 }, (_, i) => ({
       id: i + 1,
       word: "كلمة",
       score: 30 + ((i * 37) % 55),
     }));
-    const names = zoneNameBoxes(orbit, 1);
-    expect(names).toHaveLength(ZONE_LABELS.length);
+    const planets = layoutPlanets(many, orbit, { ...options, maxLabels: 20 });
+    const names = visibleZoneNames(planets, orbit, 1);
+    expect(names.length).toBeGreaterThan(0);
 
-    const boxes = layoutPlanets(many, orbit, { ...options, maxLabels: 40 })
-      .filter((planet) => planet.label)
-      .map(boxOf);
-    for (const box of boxes) {
-      for (const name of names) expect(overlaps(box, name)).toBe(false);
+    for (const box of planets.filter((planet) => planet.label).map(boxOf)) {
+      for (const name of names) expect(overlaps(box, name.box)).toBe(false);
     }
+  });
+
+  describe("on a crowded phone map", () => {
+    // A finished 28-guess game: no label fits without covering some dot.
+    const scores = [
+      60.9, 45.6, 41.2, 38.7, 47.9, 52.4, 40.3, 49.8, 55.2, 58.6, 54.1, 61.7, 57.4, 59.3, 60.2,
+      56.8, 57.9, 86.7, 68.5, 68.4, 57.1, 74.6, 73.2, 72.1, 70.9, 63.4, 66.2, 69.8,
+    ];
+    const crowded = scores.map((score, i) => ({ id: i + 1, word: "كلمة", score }));
+    const phone: Rect = { x: 0, y: 205, width: 390, height: 330 };
+    const phoneOrbit = fitOrbit(phone, 14);
+    const layout = (highlightId?: number) =>
+      layoutPlanets(crowded, phoneOrbit, {
+        ...options,
+        seed: seedFromDate("2026-12-25"),
+        bounds: phone,
+        highlightId,
+        centerClearance: { x: 60, y: 30 },
+      });
+
+    it("still labels the nearest guesses", () => {
+      const labelled = layout().filter((planet) => planet.label);
+      const nearest = [...crowded].sort((a, b) => b.score - a.score).slice(0, PRIORITY_LABELS);
+      expect(labelled.map((planet) => planet.id)).toEqual(
+        expect.arrayContaining(nearest.map((guess) => guess.id))
+      );
+    });
+
+    it("still labels the latest guess while playing", () => {
+      expect(layout(6).find((planet) => planet.id === 6)?.label).not.toBeNull();
+    });
+
+    it("never covers a labelled guess, nor lets labels overlap", () => {
+      const planets = layout(6);
+      const labelled = planets.filter((planet) => planet.label);
+      const boxes = labelled.map(boxOf);
+      boxes.forEach((a, i) =>
+        boxes.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false))
+      );
+      for (const [i, box] of boxes.entries()) {
+        for (const other of labelled) {
+          if (other === labelled[i]) continue;
+          expect(touches(other, box)).toBe(false);
+        }
+      }
+    });
   });
 });
 
-describe("zoneNameBoxes", () => {
+describe("visibleZoneNames", () => {
+  const orbit = { cx: 200, cy: 300, radius: 150 };
+
   it("centres each name on the vertical through the centre, at its zone's radius", () => {
-    const orbit = { cx: 200, cy: 300, radius: 150 };
-    zoneNameBoxes(orbit, 1).forEach((box, i) => {
+    const names = visibleZoneNames([], orbit, 1);
+    expect(names.map((name) => name.band)).toEqual(ZONE_LABELS.map((zone) => zone.band));
+    names.forEach(({ box }, i) => {
       expect(box.x + box.width / 2).toBeCloseTo(orbit.cx, 6);
       expect(box.y + box.height / 2).toBeCloseTo(orbit.cy - ZONE_LABELS[i].fraction * 150, 6);
     });
   });
 
+  it("leaves out a name a guess's dot sits on", () => {
+    const [first] = visibleZoneNames([], orbit, 1);
+    const dot = { x: orbit.cx, y: first.box.y + first.box.height / 2, dotRadius: 8 };
+    const names = visibleZoneNames([dot], orbit, 1);
+    expect(names.map((name) => name.band)).not.toContain(first.band);
+    expect(names).toHaveLength(ZONE_LABELS.length - 1);
+  });
+
   it("is empty when the map is too small for names", () => {
-    expect(zoneNameBoxes({ cx: 0, cy: 0, radius: ZONE_NAMES_MIN_RADIUS - 1 }, 1)).toEqual([]);
+    expect(visibleZoneNames([], { cx: 0, cy: 0, radius: ZONE_NAMES_MIN_RADIUS - 1 }, 1)).toEqual(
+      []
+    );
   });
 });
 
@@ -290,6 +348,13 @@ function labelWidth(planet: Planet): number {
 /** The box a planet's label covers at scale 1. */
 function boxOf(planet: Planet): Rect {
   return labelBox(planet.label!, labelWidth(planet), LABEL.height);
+}
+
+/** Whether a planet's dot reaches into a box. */
+function touches(planet: Planet, box: Rect): boolean {
+  const nearestX = Math.max(box.x, Math.min(planet.x, box.x + box.width));
+  const nearestY = Math.max(box.y, Math.min(planet.y, box.y + box.height));
+  return Math.hypot(planet.x - nearestX, planet.y - nearestY) < planet.dotRadius;
 }
 
 function overlaps(a: Rect, b: Rect): boolean {
