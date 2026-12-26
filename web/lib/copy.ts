@@ -131,6 +131,23 @@ export const copy = {
     reveal: "اكشف التلميح",
     notNow: "ليس الآن",
     loading: "جارٍ إعداد التلميح…",
+    /**
+     * While a hint is on its way, one after another; lib/hintWait.ts says
+     * when each one starts. Most hints arrive at once, so the first is
+     * `loading`. The rest follow, in order, the thinking that goes into
+     * writing a new hint, which can take a few minutes. They talk about that
+     * thinking, never about time or waiting.
+     */
+    waiting: [
+      "جارٍ إعداد التلميح…",
+      "نتأمل معنى الكلمة…",
+      "نبحث عن تلميح يقرّبك من الكلمة دون أن يكشفها…",
+      "نقارن بين أكثر من فكرة لنختار أفضلها…",
+      "نصوغ التلميح بعبارة واضحة…",
+      "نراجع التلميح قبل أن نعرضه عليك…",
+    ],
+    /** Under the message once the wait gets long. */
+    keepGuessing: "يمكنك متابعة التخمين، وسيظهر التلميح فور تجهيزه.",
     allUsed: "استخدمت جميع التلميحات. بقي أن تجد الكلمة!",
   },
 
@@ -222,7 +239,8 @@ export const copy = {
     giveUpFailed: "تعذّر إنهاء اللعبة الآن. حاول مجددًا.",
     hintsUsedUp: (max: number) => `استخدمت جميع التلميحات المتاحة (${max} من ${max}).`,
     noHints: "لا توجد تلميحات لهذه الكلمة.",
-    hintUnavailable: "التلميح غير متاح الآن. حاول بعد قليل.",
+    /** Often after a long wait, so it says the hint was not used up. */
+    hintUnavailable: "لم يجهز التلميح هذه المرة، ولم يُحتسب عليك. حاول مجددًا بعد قليل.",
     hintFailed: "تعذّر تحميل التلميح. حاول مجددًا.",
   },
 

@@ -20,7 +20,7 @@ interface SidePanelProps {
   /** The player's win streak, once known; see ResultCard. */
   streak: number | null;
   hints: WodHint[];
-  requestingHint: boolean;
+  hintRequestedAt: number | null;
   hintError: string | null;
   onRequestHint: () => void;
   justFinished: boolean;
@@ -37,7 +37,7 @@ export function SidePanel({
   date,
   streak,
   hints,
-  requestingHint,
+  hintRequestedAt,
   hintError,
   onRequestHint,
   justFinished,
@@ -57,7 +57,7 @@ export function SidePanel({
           <HintsCard
             hints={hints}
             maxHints={view.maxHints}
-            requesting={requestingHint}
+            requestedAt={hintRequestedAt}
             error={hintError}
             onRequest={onRequestHint}
           />

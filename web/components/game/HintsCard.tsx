@@ -8,13 +8,13 @@ import { copy } from "@/lib/copy";
 interface HintsCardProps {
   hints: WodHint[];
   maxHints: number;
-  requesting: boolean;
+  requestedAt: number | null;
   error: string | null;
   onRequest: () => void;
 }
 
 /** Hints on wide screens, always in view beside the map. */
-export function HintsCard({ hints, maxHints, requesting, error, onRequest }: HintsCardProps) {
+export function HintsCard({ hints, maxHints, requestedAt, error, onRequest }: HintsCardProps) {
   return (
     <Card className="flex flex-col gap-3.5 p-5">
       <div className="flex items-center justify-between">
@@ -30,7 +30,7 @@ export function HintsCard({ hints, maxHints, requesting, error, onRequest }: Hin
       <HintRequest
         used={hints.length}
         max={maxHints}
-        requesting={requesting}
+        requestedAt={requestedAt}
         error={error}
         onRequest={onRequest}
       />

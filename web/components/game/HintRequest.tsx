@@ -3,14 +3,15 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
-import { IconSpinner } from "@/components/ui/icons";
 import { TWEEN } from "@/lib/motion";
 import { copy } from "@/lib/copy";
+import { HintWaiting } from "./HintWaiting";
 
 interface HintRequestProps {
   used: number;
   max: number;
-  requesting: boolean;
+  /** When the hint on its way was asked for, or null when none is. */
+  requestedAt: number | null;
   error: string | null;
   onRequest: () => void;
 }
@@ -18,16 +19,20 @@ interface HintRequestProps {
 /**
  * The "اطلب تلميحاً" button. Hints are few and show in the shared result, so
  * the first tap asks for confirmation and the second one spends the hint.
- * Each step fades into the next in place.
+ * While the hint is on its way, a message about the wait takes the button's
+ * place. Each step fades into the next in place.
  */
-export function HintRequest({ used, max, requesting, error, onRequest }: HintRequestProps) {
+export function HintRequest({ used, max, requestedAt, error, onRequest }: HintRequestProps) {
   const [confirming, setConfirming] = useState(false);
   const remaining = Math.max(0, max - used);
 
-  const step = remaining === 0 ? "done" : confirming ? "confirm" : "ask";
+  const step =
+    remaining === 0 ? "done" : requestedAt !== null ? "waiting" : confirming ? "confirm" : "ask";
   let body;
   if (step === "done") {
     body = <p className="text-sm text-muted">{copy.hints.allUsed}</p>;
+  } else if (requestedAt !== null) {
+    body = <HintWaiting requestedAt={requestedAt} />;
   } else if (step === "confirm") {
     body = (
       <div className="flex flex-col gap-3">
@@ -51,20 +56,11 @@ export function HintRequest({ used, max, requesting, error, onRequest }: HintReq
     );
   } else {
     body = (
-      <Button className="w-full" disabled={requesting} onClick={() => setConfirming(true)}>
-        {requesting ? (
-          <>
-            <IconSpinner width={18} height={18} />
-            {copy.hints.loading}
-          </>
-        ) : (
-          <>
-            {copy.hints.request}
-            <span className="rounded-full border-2 border-ink bg-coral px-2 text-xs leading-[18px] font-bold">
-              {copy.hints.left(remaining)}
-            </span>
-          </>
-        )}
+      <Button className="w-full" onClick={() => setConfirming(true)}>
+        {copy.hints.request}
+        <span className="rounded-full border-2 border-ink bg-coral px-2 text-xs leading-[18px] font-bold">
+          {copy.hints.left(remaining)}
+        </span>
       </Button>
     );
   }

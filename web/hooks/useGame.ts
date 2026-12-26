@@ -36,7 +36,12 @@ export function useGame(date: string) {
 
   const [submitting, setSubmitting] = useState(false);
   const [guessError, setGuessError] = useState<string | null>(null);
-  const [requestingHint, setRequestingHint] = useState(false);
+  /**
+   * When the hint on its way was asked for, or null when none is. A time
+   * rather than a flag, so the wait's messages stay in step when the hints
+   * pop-up is closed and opened again.
+   */
+  const [hintRequestedAt, setHintRequestedAt] = useState<number | null>(null);
   const [hintError, setHintError] = useState<string | null>(null);
   /** The game ended during this visit, rather than being loaded already over. */
   const [justFinished, setJustFinished] = useState(false);
@@ -133,9 +138,9 @@ export function useGame(date: string) {
   }, [state, submitting, userId, date, showToast]);
 
   const requestHint = useCallback(async () => {
-    if (!state || requestingHint) return;
+    if (!state || hintRequestedAt !== null) return;
 
-    setRequestingHint(true);
+    setHintRequestedAt(Date.now());
     setHintError(null);
     try {
       const hint = await provideWodHint(date, userId);
@@ -144,9 +149,9 @@ export function useGame(date: string) {
     } catch (error) {
       setHintError(describeHintError(error, state.max_hints));
     } finally {
-      setRequestingHint(false);
+      setHintRequestedAt(null);
     }
-  }, [state, requestingHint, userId, date]);
+  }, [state, hintRequestedAt, userId, date]);
 
   return {
     state,
@@ -157,7 +162,7 @@ export function useGame(date: string) {
     clearGuessError,
     submitGuess,
     giveUp,
-    requestingHint,
+    hintRequestedAt,
     hintError,
     requestHint,
     justFinished,

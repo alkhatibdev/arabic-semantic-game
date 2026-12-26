@@ -120,6 +120,7 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
                   className="lg:hidden"
                   hints={state.hints}
                   maxHints={view.maxHints}
+                  requestingHint={game.hintRequestedAt !== null}
                   guessCount={view.attempts}
                   onShowHints={() => setDialog("hints")}
                   onShowGuesses={() => setDialog("guesses")}
@@ -165,7 +166,7 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
           date={date}
           streak={streak}
           hints={state.hints}
-          requestingHint={game.requestingHint}
+          hintRequestedAt={game.hintRequestedAt}
           hintError={game.hintError}
           onRequestHint={game.requestHint}
           justFinished={game.justFinished}
@@ -193,7 +194,7 @@ export function GameScreen({ date, state, game }: GameScreenProps) {
             key="hints"
             hints={state.hints}
             maxHints={view.maxHints}
-            requesting={game.requestingHint}
+            requestedAt={game.hintRequestedAt}
             error={game.hintError}
             onRequest={game.requestHint}
             onClose={closeDialog}

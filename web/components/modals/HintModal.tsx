@@ -7,7 +7,7 @@ import { copy } from "@/lib/copy";
 interface HintModalProps {
   hints: WodHint[];
   maxHints: number;
-  requesting: boolean;
+  requestedAt: number | null;
   error: string | null;
   onRequest: () => void;
   onClose: () => void;
@@ -17,7 +17,7 @@ interface HintModalProps {
 export function HintModal({
   hints,
   maxHints,
-  requesting,
+  requestedAt,
   error,
   onRequest,
   onClose,
@@ -30,7 +30,7 @@ export function HintModal({
         <HintRequest
           used={hints.length}
           max={maxHints}
-          requesting={requesting}
+          requestedAt={requestedAt}
           error={error}
           onRequest={onRequest}
         />
