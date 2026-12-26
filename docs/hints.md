@@ -71,6 +71,23 @@ HINT_LLM_MODEL=...
 With Docker Compose, a model on your own machine is at
 `http://host.docker.internal:<port>/v1`, not `localhost`.
 
+### Models that think first
+
+Some models think before every answer. Thinking makes better hints but takes
+time, and a hint can take longer than `HINT_LLM_TIMEOUT_SECONDS`. Every call then ends in
+`Hint provider failed: TimeoutError` in the log. There are two ways out:
+
+- **Wait longer**, for the best hints: raise `HINT_LLM_TIMEOUT_SECONDS`.
+  Only the first player to ask for a hint the word does not have
+  yet waits for it. The hint is saved, so everyone after gets it at once. The
+  database connection is released during the wait, and other words are not
+  held up.
+- **Think less**, for faster hints: set `HINT_LLM_REASONING_EFFORT`, such as
+  `low`. It is sent as `reasoning_effort`, and the values depend on the
+  model: some accept `minimal`, others reject it. A value the model does not
+  support fails with a `400`, and the provider's reason is in the log. Empty,
+  the default, sends nothing, because not every provider accepts the field.
+
 When a player asks for a hint and has already seen every one the word has:
 
 1. One hint is written, checked, saved, and served.

@@ -152,9 +152,17 @@ async def test_a_good_hint_is_returned(llm):
     assert str(request.url) == "https://llm.test/v1/chat/completions"
     assert request.headers["authorization"] == "Bearer s3cret"
     body = json.loads(request.content)
+    assert body.keys() == {"model", "messages"}
     assert body["model"] == "test-model"
     prompt = body["messages"][0]["content"]
     assert "كتاب" in prompt and "- له صفحات" in prompt and "hint number 2 of 3" in prompt
+
+
+async def test_a_reasoning_effort_is_sent_when_set(llm, monkeypatch):
+    monkeypatch.setattr(settings, "HINT_LLM_REASONING_EFFORT", " low ")
+    llm.replies = [GOOD]
+    await llm.generator.generate("كتاب", [])
+    assert json.loads(llm.requests[0].content)["reasoning_effort"] == "low"
 
 
 async def test_no_key_sends_no_auth_header(llm, monkeypatch):
@@ -216,11 +224,12 @@ async def test_a_failing_provider_is_left_alone_for_a_while(llm, monkeypatch):
     assert await llm.generator.generate("كتاب", []) == GOOD
 
 
-async def test_a_hanging_provider_is_cut_off(llm, monkeypatch):
+async def test_a_hanging_provider_is_cut_off(llm, monkeypatch, caplog):
     monkeypatch.setattr(settings, "HINT_LLM_TIMEOUT_SECONDS", 0.05)
     llm.replies = [lambda: asyncio.sleep(30)]
     with pytest.raises(HintUnavailable):
         await asyncio.wait_for(llm.generator.generate("كتاب", []), timeout=2)
+    assert "no reply within HINT_LLM_TIMEOUT_SECONDS=0.05" in caplog.text
 
 
 async def test_the_daily_limit_stops_every_call_until_tomorrow(llm, monkeypatch):
@@ -247,15 +256,11 @@ async def test_a_malformed_key_is_not_leaked_by_its_own_error(llm, caplog):
 
 
 async def test_the_providers_reason_for_a_failure_is_logged(llm, caplog):
-    overloaded = {
-        "error": {"code": 503, "message": "The model is overloaded.", "status": "UNAVAILABLE"}
-    }
-    llm.replies = [httpx.Response(503, json=overloaded)]
+    llm.replies = [httpx.Response(429, json={"error": {"message": "Slow down."}})]
     with pytest.raises(HintUnavailable):
         await llm.generator.generate("كتاب", [])
-    assert "503" in caplog.text
-    assert "The model is overloaded." in caplog.text
-    assert "UNAVAILABLE" in caplog.text
+    assert "429" in caplog.text
+    assert "Slow down." in caplog.text
 
 
 async def test_a_reply_quoting_the_key_is_logged_without_it(llm, caplog):

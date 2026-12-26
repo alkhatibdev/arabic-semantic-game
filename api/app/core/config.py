@@ -79,6 +79,11 @@ class Settings(BaseSettings):
     HINT_LLM_API_KEY: SecretStr = SecretStr("")
     HINT_LLM_MODEL: str = ""
     HINT_LLM_TIMEOUT_SECONDS: float = 10
+    # Sent as `reasoning_effort` when set, such as "low". Some models think
+    # before every answer, and at their default level a hint can take longer
+    # than the timeout. Empty sends nothing: not every provider accepts the
+    # field.
+    HINT_LLM_REASONING_EFFORT: str = ""
     MAX_GENERATED_HINTS_PER_WORD: int = 8
     # A hard stop on spending, whatever goes wrong. Counted per API process.
     HINT_LLM_MAX_CALLS_PER_DAY: int = 20

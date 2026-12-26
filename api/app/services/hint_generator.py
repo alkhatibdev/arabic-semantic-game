@@ -192,6 +192,11 @@ class HintGenerator:
                 detail = ""
                 if isinstance(e, httpx.HTTPStatusError):
                     detail = f"{e.response.status_code} {provider_error(e.response)}"
+                elif isinstance(e, TimeoutError | httpx.TimeoutException):
+                    detail = (
+                        f"no reply within HINT_LLM_TIMEOUT_SECONDS="
+                        f"{settings.HINT_LLM_TIMEOUT_SECONDS:g}"
+                    )
                 logger.warning("Hint provider failed: %s %s", type(e).__name__, detail)
                 raise HintUnavailable("the provider failed") from None
 
@@ -223,6 +228,11 @@ class HintGenerator:
     async def _complete(self, messages: list[dict[str, str]]) -> str:
         """One chat completion. Raises if anything but text comes back."""
         key = settings.HINT_LLM_API_KEY.get_secret_value().strip()
+        # Model and messages only, unless asked. Providers disagree about the
+        # rest: some reject `temperature`, others `max_tokens`.
+        body: dict[str, object] = {"model": settings.HINT_LLM_MODEL, "messages": messages}
+        if effort := settings.HINT_LLM_REASONING_EFFORT.strip():
+            body["reasoning_effort"] = effort
         async with httpx.AsyncClient(
             transport=self._transport, timeout=settings.HINT_LLM_TIMEOUT_SECONDS
         ) as client:
@@ -230,9 +240,7 @@ class HintGenerator:
                 f"{settings.HINT_LLM_BASE_URL.rstrip('/')}/chat/completions",
                 # Local servers need no key.
                 headers={"Authorization": f"Bearer {key}"} if key else {},
-                # Model and messages only. Providers disagree about the rest:
-                # some reject `temperature`, others `max_tokens`.
-                json={"model": settings.HINT_LLM_MODEL, "messages": messages},
+                json=body,
             )
         response.raise_for_status()
         content = response.json()["choices"][0]["message"]["content"]
